@@ -1,0 +1,10 @@
+{
+  "appId": "wx0000000000000000",
+  "intervalMs": 1000,
+  "closedLoop": false,
+  "repeatCount": 0,
+  "points": [
+    { "timeSec": 0, "latitude": 30.000000, "longitude": 104.000000 },
+    { "timeSec": 60, "latitude": 30.000500, "longitude": 104.000500 }
+  ]
+}

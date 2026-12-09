@@ -1,0 +1,272 @@
+function installLocationShim(config) {
+    if (typeof wx === "undefined") {
+        return "wx is unavailable";
+    }
+
+    if (globalThis.__locationShim && globalThis.__locationShim.restore) {
+        globalThis.__locationShim.restore();
+    }
+
+    var points = config.points;
+    var listeners = [];
+    var originals = {};
+    var timer = null;
+    var startTime = null;
+    var lastWallTime = null;
+    var routeSeconds = 0;
+    var intervalMs = config.intervalMs || 1000;
+    var closedLoop = config.closedLoop === true;
+    var jokeMode = config.jokeMode === true;
+    var repeatCount = closedLoop ? (config.repeatCount || 0) : 0;
+    var lapDuration = points[points.length - 1].timeSec;
+    var lapDistance = 0;
+    var baseSpeedKmh = 1;
+    var speedKmh = 1;
+    var speedMultiplier = 1;
+    var getLocationCalls = 0;
+    var initialGetLocationCalls = 0;
+    var lastInitialType = null;
+    var updateType = "gcj02";
+    var names = [
+        "getLocation", "startLocationUpdate", "startLocationUpdateBackground",
+        "stopLocationUpdate", "onLocationChange", "offLocationChange"
+    ];
+
+    function distanceMeters(first, second) {
+        var radius = 6371000;
+        var lat1 = first.latitude * Math.PI / 180;
+        var lat2 = second.latitude * Math.PI / 180;
+        var deltaLat = (second.latitude - first.latitude) * Math.PI / 180;
+        var deltaLon = (second.longitude - first.longitude) * Math.PI / 180;
+        var value = Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2);
+        value += Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) * Math.sin(deltaLon / 2);
+        return 2 * radius * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    }
+
+    for (var segment = 1; segment < points.length; segment++) {
+        lapDistance += distanceMeters(points[segment - 1], points[segment]);
+    }
+    if (lapDuration > 0 && lapDistance > 0) {
+        baseSpeedKmh = lapDistance / lapDuration * 3.6;
+    }
+    if (typeof config.speedKmh === "number" && isFinite(config.speedKmh) &&
+        config.speedKmh >= 1 && (jokeMode || config.speedKmh <= 30)) {
+        speedKmh = config.speedKmh;
+    } else {
+        speedKmh = baseSpeedKmh;
+    }
+    speedMultiplier = speedKmh / baseSpeedKmh;
+
+    function advanceClock() {
+        if (startTime === null) {
+            return;
+        }
+        var now = Date.now();
+        // 路线时间独立于墙上时间。调速前先结算旧速度，位置便不会跳回起点。
+        routeSeconds += (now - lastWallTime) / 1000 * speedMultiplier;
+        lastWallTime = now;
+        var maximum = lapDuration * (repeatCount + 1);
+        routeSeconds = Math.min(routeSeconds, maximum);
+    }
+
+    function currentLocation(type) {
+        advanceClock();
+        var elapsed = routeSeconds;
+        var totalDuration = lapDuration * (repeatCount + 1);
+        var finished = startTime !== null && routeSeconds >= totalDuration;
+        if (closedLoop && lapDuration > 0) {
+            if (!finished) {
+                elapsed = elapsed % lapDuration;
+            } else {
+                elapsed = lapDuration;
+            }
+        }
+        var index = 0;
+        while (index + 1 < points.length && points[index + 1].timeSec <= elapsed) {
+            index++;
+        }
+
+        var first = points[index];
+        var second = points[Math.min(index + 1, points.length - 1)];
+        var useWgs84 = type === "wgs84";
+        var firstLatitude = useWgs84 ? first.wgs84Latitude : first.latitude;
+        var firstLongitude = useWgs84 ? first.wgs84Longitude : first.longitude;
+        var secondLatitude = useWgs84 ? second.wgs84Latitude : second.latitude;
+        var secondLongitude = useWgs84 ? second.wgs84Longitude : second.longitude;
+        var duration = second.timeSec - first.timeSec;
+        var fraction = duration > 0 ? (elapsed - first.timeSec) / duration : 0;
+        fraction = Math.max(0, Math.min(1, fraction));
+        var speed = duration > 0 ? distanceMeters(first, second) / duration * speedMultiplier : 0;
+        if (startTime === null || finished || index === points.length - 1) {
+            speed = 0;
+        }
+
+        return {
+            latitude: firstLatitude + (secondLatitude - firstLatitude) * fraction,
+            longitude: firstLongitude + (secondLongitude - firstLongitude) * fraction,
+            speed: speed,
+            accuracy: 5,
+            altitude: 0,
+            verticalAccuracy: 5,
+            horizontalAccuracy: 5,
+            errMsg: "getLocation:ok"
+        };
+    }
+
+    function emitLocation() {
+        var location = currentLocation(updateType);
+        var copy = listeners.slice();
+        for (var index = 0; index < copy.length; index++) {
+            try {
+                copy[index](location);
+            } catch (error) {
+                // A listener error must not stop later location updates.
+            }
+        }
+    }
+
+    function resolveCall(options, method, result) {
+        var value = result || { errMsg: method + ":ok" };
+        setTimeout(function () {
+            if (options && typeof options.success === "function") {
+                options.success(value);
+            }
+            if (options && typeof options.complete === "function") {
+                options.complete(value);
+            }
+        }, 0);
+        return Promise.resolve(value);
+    }
+
+    function startUpdates(options, method) {
+        updateType = options && options.type === "wgs84" ? "wgs84" : "gcj02";
+        if (startTime === null) {
+            startTime = Date.now();
+            lastWallTime = startTime;
+            routeSeconds = 0;
+        }
+        if (timer === null) {
+            timer = setInterval(emitLocation, intervalMs);
+        }
+        setTimeout(emitLocation, 100);
+        return resolveCall(options, method);
+    }
+
+    var replacements = {
+        getLocation: function (options) {
+            var type = options && options.type === "gcj02" ? "gcj02" : "wgs84";
+            getLocationCalls++;
+            if (startTime === null) {
+                initialGetLocationCalls++;
+                lastInitialType = type;
+            }
+            return resolveCall(options, "getLocation", currentLocation(type));
+        },
+        startLocationUpdate: function (options) {
+            return startUpdates(options, "startLocationUpdate");
+        },
+        startLocationUpdateBackground: function (options) {
+            return startUpdates(options, "startLocationUpdateBackground");
+        },
+        stopLocationUpdate: function (options) {
+            if (timer !== null) {
+                clearInterval(timer);
+                timer = null;
+            }
+            startTime = null;
+            lastWallTime = null;
+            routeSeconds = 0;
+            return resolveCall(options, "stopLocationUpdate");
+        },
+        onLocationChange: function (listener) {
+            if (typeof listener === "function" && listeners.indexOf(listener) === -1) {
+                listeners.push(listener);
+            }
+        },
+        offLocationChange: function (listener) {
+            if (typeof listener !== "function") {
+                listeners = [];
+                return;
+            }
+            var index = listeners.indexOf(listener);
+            if (index !== -1) {
+                listeners.splice(index, 1);
+            }
+        }
+    };
+
+    for (var index = 0; index < names.length; index++) {
+        var name = names[index];
+        var descriptor = Object.getOwnPropertyDescriptor(wx, name);
+        if (descriptor && descriptor.configurable === false) {
+            return name + " cannot be replaced";
+        }
+        originals[name] = descriptor;
+    }
+
+    for (var item = 0; item < names.length; item++) {
+        var key = names[item];
+        Object.defineProperty(wx, key, {
+            configurable: true,
+            enumerable: true,
+            writable: true,
+            value: replacements[key]
+        });
+    }
+
+    globalThis.__locationShim = {
+        setSpeedKmh: function (value) {
+            if (typeof value !== "number" || !isFinite(value) || value < 1 ||
+                !jokeMode && value > 30) {
+                return { ok: false, error: jokeMode ?
+                    "速度需大于或等于 1 公里/小时" : "速度需在 1 到 30 公里/小时之间" };
+            }
+            advanceClock();
+            speedKmh = value;
+            speedMultiplier = speedKmh / baseSpeedKmh;
+            return { ok: true, speedKmh: speedKmh };
+        },
+        setRepeatCount: function (value) {
+            if (!closedLoop || !Number.isInteger(value) || value < 0 || value > 20) {
+                return { ok: false, error: "只有闭合路线可追加 0 到 20 次" };
+            }
+            advanceClock();
+            repeatCount = value;
+            routeSeconds = Math.min(routeSeconds, lapDuration * (repeatCount + 1));
+            return { ok: true, repeatCount: repeatCount };
+        },
+        stats: function () {
+            advanceClock();
+            return {
+                getLocationCalls: getLocationCalls,
+                initialGetLocationCalls: initialGetLocationCalls,
+                lastInitialType: lastInitialType,
+                firstLatitude: points[0].latitude,
+                firstLongitude: points[0].longitude,
+                closedLoop: closedLoop,
+                repeatCount: repeatCount,
+                speedKmh: speedKmh,
+                routeSeconds: routeSeconds,
+                totalRouteSeconds: lapDuration * (repeatCount + 1),
+                completedLaps: lapDuration > 0 ? Math.min(repeatCount + 1, Math.floor(routeSeconds / lapDuration)) : 0,
+                updatesStarted: startTime !== null
+            };
+        },
+        restore: function () {
+            if (timer !== null) {
+                clearInterval(timer);
+                timer = null;
+            }
+            for (var position = 0; position < names.length; position++) {
+                var originalName = names[position];
+                if (originals[originalName]) {
+                    Object.defineProperty(wx, originalName, originals[originalName]);
+                } else {
+                    delete wx[originalName];
+                }
+            }
+            delete globalThis.__locationShim;
+        }
+    };
+    return "location shim installed";
+}

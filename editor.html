@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HareLocation · 路线与调试控制台</title>
+    <link rel="stylesheet" href="/vendor/leaflet.css">
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+    <main class="layout">
+        <aside class="sidebar">
+            <div class="heading">
+                <span class="eyebrow">本地工具</span>
+                <h1>HareLocation</h1>
+                <p>在地图上依次点击添加路线点。拖动编号点可调整位置。</p>
+            </div>
+
+            <section class="hare-gallery" aria-label="才羽桃井和才羽绿插画轮播">
+                <div class="gallery-frame">
+                    <img class="gallery-image active" src="/picture/hare-1.jpg" alt="才羽桃井和才羽绿的插画一">
+                    <img class="gallery-image" src="/picture/hare-2.png" alt="才羽桃井和才羽绿的插画二">
+                    <img class="gallery-image" src="/picture/hare-3.png" alt="才羽桃井和才羽绿的插画三">
+                </div>
+                <div class="gallery-footer">
+                    <p class="gallery-caption">你知道才羽桃井和才羽绿吗？她们真的很可爱。</p>
+                    <div class="gallery-dots" role="group" aria-label="选择插画">
+                        <button class="active" type="button" aria-label="查看第一张插画" aria-current="true"></button>
+                        <button type="button" aria-label="查看第二张插画" aria-current="false"></button>
+                        <button type="button" aria-label="查看第三张插画" aria-current="false"></button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="card summary">
+                <div><strong id="point-count">0</strong><span>路线点</span></div>
+                <div><strong id="distance">0.00</strong><span>公里</span></div>
+                <div><strong id="duration">0:00</strong><span>预计用时</span></div>
+            </div>
+
+            <label class="field" for="speed">
+                <span>路线速度</span>
+                <span class="input-wrap"><input id="speed" type="number" min="1" max="30" step="0.1" value="8"><span>公里/小时</span></span>
+            </label>
+            <label class="field pace-field" for="pace">
+                <span>路线配速</span>
+                <span class="input-wrap"><input id="pace" type="text" inputmode="numeric" value="7:30" placeholder="分:秒"><span>每公里</span></span>
+            </label>
+            <p class="hint">速度与配速会互相换算；保存时按当前速度计算每个点的到达时间。</p>
+
+            <div class="loop-options">
+                <label class="check-field"><input id="closed-loop" type="checkbox"><span>闭合路线（末点连回起点）</span></label>
+                <label class="field" for="repeat-count">
+                    <span>追加重复次数</span>
+                    <span class="input-wrap"><input id="repeat-count" type="number" min="0" max="20" step="1" value="0" disabled><span>次</span></span>
+                </label>
+                <p class="hint">0 次表示走一圈；1 次表示总共两圈。只有闭合路线才能重复。</p>
+            </div>
+
+            <div class="actions">
+                <button id="save" class="primary" type="button">保存路线</button>
+                <button id="export" type="button">导出 JSON</button>
+                <button id="undo" type="button">撤销末点</button>
+                <button id="delete" type="button">删除选中点</button>
+                <button id="clear" type="button">清空路线</button>
+            </div>
+
+            <div id="status" class="status" role="status">正在读取路线…</div>
+
+            <section class="debugger-section" aria-label="WMPFDebugger 调试器">
+                <h2>WMPFDebugger 调试器</h2>
+                <p class="hint">先在 PC 微信中打开一次小程序，再启动调试器。显示“script loaded”后，关闭并重新打开小程序。</p>
+                <div class="actions">
+                    <button id="start-debugger" class="primary" type="button">启动调试器</button>
+                    <button id="stop-debugger" type="button" disabled>停止调试器</button>
+                    <button id="release-debug-ports" class="danger" type="button">强制释放调试端口</button>
+                </div>
+                <p class="hint">占用 62000 或 9421 时使用。仅结束能确认属于 WMPFDebugger 的进程；运行中的模拟会断开连接。</p>
+                <div id="debugger-status" class="status" role="status">正在检查调试器…</div>
+                <pre id="debugger-log" class="simulator-log" aria-label="调试器日志"></pre>
+            </section>
+
+            <section class="simulator-section" aria-label="位置模拟程序">
+                <h2>位置模拟程序</h2>
+                <label class="file-label" for="route-file">选择本地路线文件</label>
+                <input id="route-file" type="file" accept=".json,application/json">
+                <p class="hint">选中的文件会载入地图。若要测试进入小程序时的首次定位，请先关闭小程序窗口，启动模拟后再打开小程序；查看日志是否出现“已拦截开始前的 getLocation”。</p>
+                <div class="actions">
+                    <button id="start-simulator" class="primary" type="button">启动模拟</button>
+                    <button id="stop-simulator" type="button" disabled>停止模拟</button>
+                </div>
+                <div class="runtime-controls">
+                    <h3>运行中调整</h3>
+                    <label class="field" for="runtime-speed">
+                        <span>速度</span>
+                        <span class="input-wrap"><input id="runtime-speed" type="number" min="1" max="30" step="0.1" disabled><span>公里/小时</span></span>
+                    </label>
+                    <label class="field pace-field" for="runtime-pace">
+                        <span>配速</span>
+                        <span class="input-wrap"><input id="runtime-pace" type="text" inputmode="numeric" placeholder="分:秒" disabled><span>每公里</span></span>
+                    </label>
+                    <button id="apply-runtime-speed" type="button" disabled>应用速度</button>
+                    <div class="lap-controls">
+                        <button id="decrease-laps" type="button" disabled aria-label="减少一圈">−</button>
+                        <span id="runtime-laps">闭合路线启动后可调整圈数</span>
+                        <button id="increase-laps" type="button" disabled aria-label="增加一圈">＋</button>
+                    </div>
+                    <p class="hint">运行中可增减目标圈数（共 1～21 圈）；改速度后点击“应用速度”。调整只影响当前模拟，不改路线文件。</p>
+                </div>
+                <div id="simulator-status" class="status" role="status">模拟程序未启动</div>
+                <pre id="simulator-log" class="simulator-log" aria-label="运行日志"></pre>
+            </section>
+
+            <section class="points-section" aria-label="路线点列表">
+                <h2>路线点 <small>点击列表可定位</small></h2>
+                <ol id="points-list"></ol>
+            </section>
+        </aside>
+        <section class="map-panel" aria-label="路线地图">
+            <div id="map"></div>
+            <div class="map-help">点击地图添加点 · 拖动编号点调整位置</div>
+            <div class="joke-console" id="joke-console">
+                <label class="joke-switch" for="joke-mode">
+                    <span>整活模式</span>
+                    <input id="joke-mode" type="checkbox" role="switch" aria-controls="joke-options">
+                </label>
+                <div id="joke-options" hidden>
+                    <label for="preset-route">预设线路</label>
+                    <select id="preset-route">
+                        <option value="jinghu">京沪铁路 · 北京 → 上海</option>
+                        <option value="jingzang">京藏高速 · 北京 → 拉萨</option>
+                        <option value="hurong">沪蓉高速 · 上海 → 成都</option>
+                    </select>
+                    <button id="load-preset" type="button">载入预设线路</button>
+                    <p>速度不设上限。预设只连接主要城市，是示意折线，不沿精确轨道或道路。</p>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="/vendor/leaflet.js"></script>
+    <script src="/vendor/coordtransform.js"></script>
+    <script src="/preset-routes.js"></script>
+    <script src="/editor.js"></script>
+    <script src="/gallery.js"></script>
+</body>
+</html>

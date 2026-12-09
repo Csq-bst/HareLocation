@@ -1,0 +1,15 @@
+# 本机配置与运行记录
+route.json
+active-route.json
+*.log
+.env
+.env.*
+
+# 本机备份的上游 Git 历史
+.local-upstream-git-backup/
+
+# 可重新安装的依赖和便携运行时
+WMPFDebugger/node_modules/
+WMPFDebugger/.runtime/
+WMPFDebugger/logs/
+*.tsbuildinfo
