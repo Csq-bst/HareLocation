@@ -11,6 +11,10 @@ const mode = process.argv[2];
 const routePath = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, "route.json");
 const route = JSON.parse(fs.readFileSync(routePath, "utf8"));
 const injectionRoute = JSON.parse(JSON.stringify(route));
+if (mode === "--run") {
+    const markerPath = path.join(__dirname, "simulated-location.png");
+    injectionRoute.mapMarkerIcon = "data:image/png;base64," + fs.readFileSync(markerPath).toString("base64");
+}
 if (Array.isArray(injectionRoute.points)) {
     for (let index = 0; index < injectionRoute.points.length; index++) {
         const point = injectionRoute.points[index];
@@ -86,6 +90,7 @@ const pending = new Map();
 const installedContexts = new Set();
 const checkedContexts = new Set();
 const lastInitialCalls = new Map();
+let lastMapMarkerCount = null;
 let nextId = 800000000;
 let targetId = null;
 let sessionId = null;
@@ -195,6 +200,7 @@ function attach(target) {
     checkedContexts.clear();
     installedContexts.clear();
     lastInitialCalls.clear();
+    lastMapMarkerCount = null;
     send("Target.attachToTarget", {
         targetId: targetId,
         flatten: true
@@ -239,6 +245,7 @@ function scan() {
             sessionId = null;
             checkedContexts.clear();
             installedContexts.clear();
+            lastMapMarkerCount = null;
             return;
         }
         attach(found);
@@ -273,6 +280,12 @@ function pollLocationStats() {
                 console.log("已拦截开始前的 getLocation：" + value.initialGetLocationCalls +
                     " 次，按 " + value.lastInitialType + " 返回路线首点");
                 lastInitialCalls.set(contextId, value.initialGetLocationCalls);
+            }
+            if (value.mapMarkerCount !== lastMapMarkerCount) {
+                if (value.mapMarkerCount > 0) {
+                    console.log("已在小程序地图叠加橙色模拟点；原生蓝点仍显示系统位置");
+                }
+                lastMapMarkerCount = value.mapMarkerCount;
             }
             if (process.send) {
                 process.send({ type: "simulatorStats", stats: value });
