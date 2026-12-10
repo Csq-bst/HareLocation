@@ -35,6 +35,12 @@ h2 { font-size: 15px; margin: 0 0 12px; }
 .gallery-dots button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: #e8c9c0; transform: scale(.55); transition: transform .2s ease, background .2s ease; }
 .gallery-dots button.active { background: #d78599; transform: scale(.8); }
 .gallery-dots button:focus-visible { outline: 2px solid #a75972; outline-offset: 2px; }
+.map-source-section { margin: 0 0 18px; padding: 13px; border: 1px solid #dbe5f2; border-radius: 12px; background: #f7faff; }
+.map-source-section label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 700; }
+.map-source-section select, .map-source-section input, .map-source-section button { width: 100%; margin-bottom: 10px; padding: 8px; border: 1px solid #cbd9e9; border-radius: 7px; background: #fff; font: inherit; font-size: 12px; }
+.map-source-section button { margin-bottom: 0; background: #e8f1ff; color: #285c9a; font-weight: 700; }
+.map-source-section .hint { margin: 8px 0 0; font-size: 11px; }
+.map-source-section a { color: #285c9a; }
 .loop-options { margin: 8px 0 18px; padding: 13px; border: 1px solid #dceee5; border-radius: 10px; background: #f8fbf9; }
 .loop-options .hint { margin: 8px 0 0; }
 .check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
@@ -71,6 +77,10 @@ button:disabled { cursor: default; opacity: .45; }
 #route-file { display: block; width: 100%; padding: 8px; border: 1px solid #d3ded8; border-radius: 8px; font-size: 12px; }
 .simulator-log { max-height: 130px; overflow: auto; margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #17251e; color: #d9f2e5; font: 11px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .simulator-log:empty { display: none; }
+.simulation-location-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.simulation-location { color: #245d9f; font-size: 12px; line-height: 1.5; }
+.simulation-location-row button { flex: none; padding: 5px 8px; font-size: 11px; }
+.simulation-tooltip { border-color: #b6d9ff; color: #245d9f; font-weight: 700; }
 .points-section { margin-top: 24px; }
 .points-section small { font-size: 11px; font-weight: normal; color: #84928c; }
 #points-list { padding: 0; margin: 0; list-style: none; }

@@ -544,7 +544,11 @@ function startSimulator(request, response) {
                 closedLoop: route.closedLoop === true,
                 repeatCount: route.repeatCount || 0,
                 jokeMode: route.jokeMode === true,
-                speedKmh: routeAverageSpeed(route)
+                speedKmh: routeAverageSpeed(route),
+                startPoint: {
+                    latitude: route.points[0].latitude,
+                    longitude: route.points[0].longitude
+                }
             };
             simulator = childProcess.spawn(nodePath, [path.join(__dirname, "controller.cjs"), "--run", activeRoutePath], {
                 cwd: projectPath,

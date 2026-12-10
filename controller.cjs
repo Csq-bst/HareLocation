@@ -353,7 +353,7 @@ socket.on("open", function () {
     });
     scan();
     scanTimer = setInterval(scan, 1000);
-    statsTimer = setInterval(pollLocationStats, 2000);
+    statsTimer = setInterval(pollLocationStats, 1000);
 });
 
 socket.on("message", function (raw) {

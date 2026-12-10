@@ -236,13 +236,16 @@ function installLocationShim(config) {
             return { ok: true, repeatCount: repeatCount };
         },
         stats: function () {
-            advanceClock();
+            // 当前坐标与小程序读取的坐标使用同一套插值逻辑。网页底图使用 WGS84。
+            var location = currentLocation("wgs84");
             return {
                 getLocationCalls: getLocationCalls,
                 initialGetLocationCalls: initialGetLocationCalls,
                 lastInitialType: lastInitialType,
                 firstLatitude: points[0].latitude,
                 firstLongitude: points[0].longitude,
+                currentLatitude: location.latitude,
+                currentLongitude: location.longitude,
                 closedLoop: closedLoop,
                 repeatCount: repeatCount,
                 speedKmh: speedKmh,

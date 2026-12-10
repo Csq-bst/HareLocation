@@ -29,6 +29,151 @@ var closedLoopInput = document.getElementById("closed-loop");
 var repeatCountInput = document.getElementById("repeat-count");
 var statusBox = document.getElementById("status");
 var list = document.getElementById("points-list");
+var mapSourceInput = document.getElementById("map-source");
+var tiandituKeyInput = document.getElementById("tianditu-key");
+var mapSourceStatus = document.getElementById("map-source-status");
+var currentMapSource = "osm";
+var activeTileLayers = [tileLayer];
+var simulatedMarker = null;
+map.createPane("simulatedPosition");
+map.getPane("simulatedPosition").style.zIndex = "640";
+map.getPane("simulatedPosition").style.pointerEvents = "none";
+
+function watchTileErrors(layer, source) {
+    layer.on("tileerror", function () {
+        if (source !== currentMapSource || tileErrorShown) {
+            return;
+        }
+        tileErrorShown = true;
+        mapSourceStatus.textContent = source === "osm" ?
+            "OpenStreetMap 底图加载失败，请检查网络。" :
+            "天地图瓦片加载失败，请检查网络和浏览器端密钥。";
+    });
+}
+
+function makeTiandituLayer(type, key, showAttribution) {
+    // _w 是球面墨卡托瓦片，与当前 Leaflet 地图的投影一致。
+    var url = "https://t{s}.tianditu.gov.cn/" + type + "_w/wmts" +
+        "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
+        "&LAYER=" + type + "&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
+        "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=" + encodeURIComponent(key);
+    return L.tileLayer(url, {
+        subdomains: "01234567",
+        minZoom: 1,
+        maxZoom: 19,
+        maxNativeZoom: 18,
+        attribution: showAttribution ? '&copy; <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">天地图</a>' : ""
+    });
+}
+
+function applyMapSource() {
+    var requested = mapSourceInput.value;
+    var key = tiandituKeyInput.value.trim();
+    if (requested !== "osm" && key === "") {
+        mapSourceStatus.textContent = "请先填写天地图浏览器端密钥；当前底图未切换。";
+        return;
+    }
+    var newLayers = [];
+    if (requested === "osm") {
+        newLayers.push(tileLayer);
+    } else {
+        var baseType = requested === "tianditu-image" ? "img" : "vec";
+        var labelType = requested === "tianditu-image" ? "cia" : "cva";
+        newLayers.push(makeTiandituLayer(baseType, key, true));
+        newLayers.push(makeTiandituLayer(labelType, key, false));
+        watchTileErrors(newLayers[0], requested);
+        watchTileErrors(newLayers[1], requested);
+    }
+    for (var index = 0; index < activeTileLayers.length; index++) {
+        map.removeLayer(activeTileLayers[index]);
+    }
+    for (var layerIndex = 0; layerIndex < newLayers.length; layerIndex++) {
+        newLayers[layerIndex].addTo(map);
+    }
+    activeTileLayers = newLayers;
+    currentMapSource = requested;
+    tileErrorShown = false;
+    window.localStorage.setItem("hare-map-source", requested);
+    if (key !== "") {
+        window.localStorage.setItem("hare-tianditu-key", key);
+    }
+    mapSourceStatus.textContent = "当前底图：" + (requested === "osm" ? "OpenStreetMap" :
+        requested === "tianditu-image" ? "天地图影像" : "天地图矢量");
+}
+
+watchTileErrors(tileLayer, "osm");
+tiandituKeyInput.value = window.localStorage.getItem("hare-tianditu-key") || "";
+var savedMapSource = window.localStorage.getItem("hare-map-source");
+if (savedMapSource === "tianditu-vector" || savedMapSource === "tianditu-image") {
+    mapSourceInput.value = savedMapSource;
+}
+applyMapSource();
+document.getElementById("apply-map-source").addEventListener("click", applyMapSource);
+
+function clearSimulatedMarker() {
+    if (simulatedMarker) {
+        map.removeLayer(simulatedMarker);
+        simulatedMarker = null;
+    }
+    document.getElementById("focus-simulated-position").disabled = true;
+}
+
+function updateSimulatedMarker(status) {
+    var label = document.getElementById("simulated-location");
+    if (!status.running) {
+        clearSimulatedMarker();
+        label.textContent = "模拟位置：未启动";
+        return;
+    }
+    var latitude = null;
+    var longitude = null;
+    var description = "等待开始定位";
+    if (status.stats && Number.isFinite(status.stats.currentLatitude) &&
+        Number.isFinite(status.stats.currentLongitude)) {
+        latitude = status.stats.currentLatitude;
+        longitude = status.stats.currentLongitude;
+        description = status.stats.updatesStarted ? "当前位置" : "路线起点";
+    } else if (status.controls && status.controls.startPoint) {
+        var startPoint = status.controls.startPoint;
+        var converted = coordtransform.gcj02towgs84(startPoint.longitude, startPoint.latitude);
+        latitude = converted[1];
+        longitude = converted[0];
+        description = "路线起点（等待注入）";
+    }
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        clearSimulatedMarker();
+        label.textContent = "模拟位置：等待位置数据";
+        return;
+    }
+    var position = L.latLng(latitude, longitude);
+    if (!simulatedMarker) {
+        simulatedMarker = L.circleMarker(position, {
+            pane: "simulatedPosition",
+            radius: 9,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#2677dc",
+            fillOpacity: 1,
+            interactive: false
+        }).addTo(map);
+        simulatedMarker.bindTooltip("模拟位置", {
+            permanent: true,
+            direction: "right",
+            offset: [12, 0],
+            className: "simulation-tooltip"
+        });
+    } else {
+        simulatedMarker.setLatLng(position);
+    }
+    label.textContent = "模拟位置：" + description + " · " + latitude.toFixed(6) + ", " + longitude.toFixed(6);
+    document.getElementById("focus-simulated-position").disabled = false;
+}
+
+document.getElementById("focus-simulated-position").addEventListener("click", function () {
+    if (simulatedMarker) {
+        map.setView(simulatedMarker.getLatLng(), Math.max(map.getZoom(), 15));
+    }
+});
 
 function syncJokeModeUi() {
     var enabled = jokeModeInput.checked;
@@ -374,13 +519,6 @@ map.on("click", function (event) {
     showStatus("已添加第 " + points.length + " 个路线点；记得保存。", "");
 });
 
-tileLayer.on("tileerror", function () {
-    if (!tileErrorShown) {
-        tileErrorShown = true;
-        showStatus("地图底图加载失败，请检查网络连接；路线点仍可继续编辑。", "error");
-    }
-});
-
 speedInput.addEventListener("input", function () {
     paceInput.value = paceFromSpeed(Number(speedInput.value));
     routeDirty = true;
@@ -576,6 +714,7 @@ async function refreshSimulatorStatus() {
         var status = await response.json();
         simulatorRunning = status.running;
         simulatorControls = status.controls || null;
+        updateSimulatedMarker(status);
         if (simulatorControls && !runtimeSpeedDirty) {
             setRuntimeSpeed(simulatorControls.speedKmh);
         }
@@ -591,6 +730,8 @@ async function refreshSimulatorStatus() {
         updateRuntimeControls();
     } catch (error) {
         document.getElementById("simulator-status").textContent = error.message;
+        clearSimulatedMarker();
+        document.getElementById("simulated-location").textContent = "模拟位置：状态暂不可用";
     }
 }
 
@@ -767,4 +908,4 @@ loadRoute();
 refreshDebuggerStatus();
 refreshSimulatorStatus();
 setInterval(refreshDebuggerStatus, 2000);
-setInterval(refreshSimulatorStatus, 2000);
+setInterval(refreshSimulatorStatus, 1000);
