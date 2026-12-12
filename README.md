@@ -1,4 +1,17 @@
-# HareLocation：Windows 微信小程序定位路径模拟
+<div align="center">
+
+# HareLocation
+
+**Windows 微信小程序定位路径模拟程序**
+
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+![平台 Windows](https://img.shields.io/badge/平台-Windows-0078D4?style=flat)
+[![作者 Csq-bst](https://img.shields.io/badge/作者-Csq--bst-0088CC?style=flat)](https://github.com/Csq-bst)
+[![许可证 GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-7B61A8?style=flat)](./LICENSE)
+
+[快速开始](#从源码安装) · [完整操作指南](./完整操作指南.md) · [下载发行版](https://github.com/Csq-bst/HareLocation/releases) · [反馈问题](https://github.com/Csq-bst/HareLocation/issues)
+
+</div>
 
 HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模拟程序。它提供地图路线编辑、速度与配速设置、闭合路线循环，以及运行中的速度和圈数调整；网页同时管理 WMPFDebugger 和模拟进程。
 
@@ -6,9 +19,19 @@ HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模
 
 本项目曾在 PC 微信的“成理课外锻炼”小程序中进行功能测试。测试表明调试连接和小程序定位接口注入可以运行；小程序的地图显示方式、运动记录及平台是否接受记录仍需分别验证。
 
-路线编辑器和模拟程序在本目录；WMPFDebugger 源码及依赖配置在 `WMPFDebugger\` 子目录。网页端口为 **8766**，调试器使用 **62000** 和 **9421**。如果另一份调试器已在运行，可以先从原控制台停止，或在网页中点击“强制释放调试端口”，再从本网页启动。
+## 功能一览
 
-完整的逐步操作说明见 [完整操作指南](./完整操作指南.md)。
+| 功能 | 说明 |
+| --- | --- |
+| 地图路线编辑 | 点击添加路线点、拖动调整、导入和导出本地 JSON |
+| 速度与配速 | 两种输入方式自动换算，运行中也可以调整 |
+| 闭合路线循环 | 设置重复次数，运行中增加或减少目标圈数 |
+| 模拟位置显示 | 网页地图实时显示模拟点，支持一键定位到当前点 |
+| 多种地图底图 | OpenStreetMap、天地图矢量和影像；天地图需自备密钥 |
+| 统一调试控制台 | 启停 WMPFDebugger、管理模拟进程、查看日志、释放调试端口 |
+| 整活模式 | 解除速度上限，载入京沪铁路、京藏高速或沪蓉高速示意线路 |
+
+路线编辑器和模拟程序在本目录；WMPFDebugger 源码及依赖配置在 `WMPFDebugger/` 子目录。网页端口为 **8766**，调试器使用 **62000** 和 **9421**。
 
 ## 工作原理
 
@@ -21,15 +44,28 @@ HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模
 
 ## 从源码安装
 
-1. 安装 **Node.js 22 或以上版本**，然后在本目录运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup.ps1`。脚本按 `WMPFDebugger/yarn.lock` 安装依赖。现有便携 Node 与依赖仍可在本机直接使用。
+1. 安装 **Node.js 22 或以上版本**，然后在本目录打开 PowerShell，运行安装脚本：
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup.ps1
+   ```
+
+   脚本按 `WMPFDebugger/yarn.lock` 安装依赖。现有便携 Node 与依赖仍可在本机直接使用。
+
 2. 首次安装会从 `route.example.json` 生成本地 `route.json`。在 `route.json` 中填入目标小程序的 `appId` 和自己的路线，再启动控制台。真实路线、运行日志、依赖与便携运行时都由顶层 `.gitignore` 排除。
 3. 双击 `Start-Route-Editor.cmd`，或用 Node.js 运行 `editor-server.cjs`；在浏览器打开 `http://127.0.0.1:8766/`。
+
+完整的逐步操作说明见 [完整操作指南](./完整操作指南.md)。
 
 源码来源和许可证见 [UPSTREAM.md](./UPSTREAM.md)、[LICENSE](./LICENSE) 以及 `vendor/` 内的许可文件。
 
 ## 图形化编辑路线
 
 双击 `Start-Route-Editor.cmd`。程序会在默认浏览器打开 `http://127.0.0.1:8766/`。这个网页也是调试控制台：先在 PC 微信打开一次小程序，再点击网页里的“启动调试器”，等待状态显示 `script loaded`，随后关闭并重新打开小程序。若原控制台或独立窗口仍运行调试器，新网页会显示“已有其他实例运行”；可先在原处停止，或点击“强制释放调试端口”，再从新网页启动。强制释放仅结束命令行可确认属于 WMPFDebugger 的端口占用进程；其他进程占用时会显示进程名和 PID 并拒绝终止。释放调试器会中断正在运行的模拟。
+
+地图右上角整活模式卡片外侧下方的独立 **GitHub 项目主页** 入口会在新标签页打开本仓库，便于查看文档、发行版和反馈问题。
+
+### 路线、配速与循环
 
 在地图上依次点击添加路线点，拖动编号点调整位置；左侧可以删除、撤销和清空。勾选“闭合路线”会把末点连回起点；“追加重复次数”表示首圈之外再走几圈。路线速度和配速可以互相换算，配速格式如 `7:30`，表示每公里 7 分 30 秒。点击“保存路线”会更新 `route.json`；点击“导出 JSON”可另存到本地。
 
@@ -41,7 +77,11 @@ HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模
 
 侧栏顶部展示 `PIcture/` 中的三张插画，每 30 秒自动切换，也可以点击圆点手动选择。
 
+### 导入与运行中控制
+
 网页下方还有“选择本地路线文件”。选中以前导出的 JSON 后，路线会显示在地图上；点击“启动模拟”会使用当前路线启动控制程序。网页会显示运行日志，也提供“停止模拟”按钮。运行中可输入速度或配速并点击“应用速度”；闭合路线还可用 `−` 和 `＋` 调整目标圈数，范围为 1～21 圈。调整只影响当前模拟，不会写入路线文件。未修改的导入路线保留文件里的时间点；一旦拖动路线点或改变速度，启动时会按当前速度重新计算时间。若要测试进入小程序时的首次 `getLocation`，先关闭小程序，再启动模拟并重新打开小程序，查看日志是否出现“已拦截开始前的 getLocation”。结束时依次点击“停止模拟”和“停止调试器”；后者只适用于从网页启动的调试器。
+
+### 地图底图与模拟位置
 
 侧栏可在 OpenStreetMap、天地图矢量和天地图影像之间切换。天地图需要自行申请浏览器端密钥，并填入侧栏后点击“应用底图”；密钥保存在当前浏览器，不会写入项目文件。地图显示使用 WGS84 坐标；保存时会自动转换为小程序所需的 GCJ-02 坐标。默认视角仅为示例，实际点位请以地图显示为准。天地图的墨卡托 WMTS 底图和影像图层见[天地图官方图层说明](https://heilongjiang.tianditu.gov.cn/iportal/iClient/forJavaScript/docs/openlayers/ol.source.Tianditu.html)。
 
