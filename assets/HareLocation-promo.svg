@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 26.0.0, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<svg version="1.1" id="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 1600 1080" style="enable-background:new 0 0 1600 1080;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:none;}
+	.st1{opacity:8.000000e-02;fill:#087956;enable-background:new    ;}
+	.st2{fill:url(#SVGID_1_);}
+	.st3{opacity:0.45;fill:#E8DFEF;enable-background:new    ;}
+	.st4{fill:url(#SVGID_00000003796607701257559660000001961769043738472885_);}
+	.st5{fill:#EF8DA8;}
+	.st6{fill:#FFFFFF;stroke:#D8E5DD;}
+	.st7{fill:#108664;}
+	.st8{fill:#FFFFFF;}
+	.st9{clip-path:url(#SVGID_00000168813057782961752790000006157116046647279016_);}
+	.st10{fill:#E0E7E2;}
+	.st11{fill:#F2F6F3;}
+	.st12{stroke:#E4ECE6;}
+	.st13{fill:url(#SVGID_00000013195417877957623680000009589841871098284220_);}
+	.st14{opacity:0.9;fill:none;stroke:#FFFFFF;stroke-width:3;stroke-dasharray:5,5;enable-background:new    ;}
+	.st15{opacity:0.6;fill:#FFFFFF;enable-background:new    ;}
+	.st16{fill:#F0F8F3;stroke:#DCECE2;}
+	.st17{fill:#FFFFFF;stroke:#D3DFD7;}
+	.st18{fill:none;stroke:#FFFFFF;stroke-width:2;}
+	.st19{stroke:#E5ECE7;}
+	.st20{fill:#F0F8F3;}
+	.st21{clip-path:url(#SVGID_00000161603091589795810580000001020292449309924754_);}
+	.st22{fill:#EEF1E9;}
+	.st23{fill:#D8E8CF;}
+	.st24{fill:none;stroke:#BFDFEB;stroke-width:45;}
+	.st25{fill:#E2E6DC;stroke:#D6DBD0;}
+	.st26{fill:none;stroke:#D9DDD4;stroke-width:19;stroke-linejoin:round;}
+	.st27{fill:none;stroke:#FFFFFF;stroke-width:13;stroke-linejoin:round;}
+	.st28{fill:#DBB9B4;stroke:#E8D2C9;stroke-width:5;}
+	.st29{fill:#DAE6C6;stroke:#F7E8D9;stroke-width:2;}
+	.st30{fill:none;stroke:#F6F9EE;stroke-width:1.5;}
+	.st31{fill:#108664;fill-opacity:5.000000e-02;stroke:#FFFFFF;stroke-width:10;stroke-linejoin:round;}
+	.st32{fill:none;stroke:#108664;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;}
+	.st33{fill:#108664;stroke:#FFFFFF;stroke-width:3;}
+	.st34{opacity:0.16;fill:#EF9258;enable-background:new    ;}
+	.st35{fill:#ED935C;stroke:#FFFFFF;stroke-width:4;}
+	.st36{stroke:#4F6659;stroke-width:2;}
+	.st37{stroke:#E4ECE5;}
+	.st38{opacity:0.95;fill:#FFFFFF;enable-background:new    ;}
+	.st39{stroke:#E2EBE4;}
+	.st40{fill:none;stroke:#DCE6DF;}
+	.st41{fill:#E0EEE5;}
+	.st42{fill:none;stroke:#108664;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+	.st43{fill:none;stroke:#108664;stroke-width:2;stroke-linecap:round;}
+	.st44{fill:#EEE3F2;}
+	.st45{fill:none;stroke:#98629F;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+	.st46{fill:none;stroke:#98629F;stroke-width:2;}
+	.st47{fill:none;stroke:#98629F;stroke-width:2;stroke-linecap:round;}
+	.st48{stroke:#DCE5DE;}
+	.st49{font-family:'SegoeUI-Bold';}
+	.st50{font-size:13px;}
+	.st51{letter-spacing:1;}
+	.st52{fill:#213D33;}
+	.st53{font-family:'SourceHanSansCN-Bold-GBpc-EUC-H';}
+	.st54{font-size:82px;}
+	.st55{letter-spacing:-1;}
+	.st56{font-size:16px;}
+	.st57{font-size:29px;}
+	.st58{fill:#71847B;}
+	.st59{font-family:'SegoeUI';}
+	.st60{font-size:12px;}
+	.st61{font-family:'MicrosoftYaHei';}
+	.st62{font-family:'MicrosoftYaHei-Bold';}
+	.st63{font-family:'SourceHanSansCN-Heavy-GBpc-EUC-H';}
+	.st64{font-size:28px;}
+	.st65{font-family:'SourceHanSansCN-Medium-GBpc-EUC-H';}
+	.st66{font-size:18px;}
+	.st67{font-size:22px;}
+	.st68{font-size:14px;}
+	.st69{font-size:12.0005px;}
+	.st70{opacity:0.54;fill:#424242;enable-background:new    ;}
+	.st71{font-size:10px;}
+	.st72{font-size:15px;}
+</style>
+<pattern  y="1080" width="24" height="24" patternUnits="userSpaceOnUse" id="SVGID_0000016737894076777883163" viewBox="0 -24 24 24" style="overflow:visible;">
+	<g>
+		<rect y="-24" class="st0" width="24" height="24"/>
+		<g>
+			<rect y="-24" class="st0" width="24" height="24"/>
+			<circle class="st1" cx="2" cy="-22" r="1"/>
+		</g>
+	</g>
+</pattern>
+<desc  id="description">
+	基于项目 WMPFDebugger 的面向微信小程序的定位模拟软件。宣传图沿用网页控制台的薄荷绿、浅紫色和左右分栏布局，展示路线编辑、模拟位置、配速和闭合循环功能。
+	</desc>
+<linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="1003.3725" y1="-0.2185" x2="1004.3725" y2="0.7815" gradientTransform="matrix(1600 0 0 1080 -1605396 235.9875)">
+	<stop  offset="0" style="stop-color:#F3F8F4"/>
+	<stop  offset="0.6" style="stop-color:#F8FAF7"/>
+	<stop  offset="1" style="stop-color:#F1EAF6"/>
+</linearGradient>
+<rect y="0" class="st2" width="1600" height="1080"/>
+<circle class="st3" cx="1490" cy="78" r="250"/>
+<pattern  id="SVGID_00000149378676670888901250000008347856524241500863_" xlink:href="#SVGID_0000016737894076777883163" patternTransform="matrix(1 0 0 1 -44 16408.2207)">
+</pattern>
+<rect x="1180" y="0" style="fill:url(#SVGID_00000149378676670888901250000008347856524241500863_);" width="420" height="250"/>
+<path class="st5" d="M91,80h34c12.7,0,23,10.3,23,23v34c0,12.7-10.3,23-23,23H91c-12.7,0-23-10.3-23-23v-34C68,90.3,78.3,80,91,80z"
+	/>
+<path class="st6" d="M1352,100h158c12.2,0,22,9.8,22,22l0,0c0,12.2-9.8,22-22,22h-158c-12.2,0-22-9.8-22-22l0,0
+	C1330,109.8,1339.8,100,1352,100z"/>
+<circle class="st7" cx="1355" cy="122" r="5"/>
+<g>
+	<path class="st8" d="M86,262h1428c12.2,0,22,9.8,22,22v576c0,12.2-9.8,22-22,22H86c-12.2,0-22-9.8-22-22V284
+		C64,271.8,73.8,262,86,262z"/>
+</g>
+<path class="st0" d="M86,262h1428c12.2,0,22,9.8,22,22v576c0,12.2-9.8,22-22,22H86c-12.2,0-22-9.8-22-22V284
+	C64,271.8,73.8,262,86,262z"/>
+<g>
+	<defs>
+		<path id="SVGID_00000146474605679373128890000009698222075531513229_" d="M86,262h1428c12.2,0,22,9.8,22,22v576
+			c0,12.2-9.8,22-22,22H86c-12.2,0-22-9.8-22-22V284C64,271.8,73.8,262,86,262z"/>
+	</defs>
+	<clipPath id="SVGID_00000063609280078038724080000004504015040510228893_">
+		<use xlink:href="#SVGID_00000146474605679373128890000009698222075531513229_"  style="overflow:visible;"/>
+	</clipPath>
+	<g id="browserWindowContent" style="clip-path:url(#SVGID_00000063609280078038724080000004504015040510228893_);">
+		<rect x="64" y="262" class="st8" width="1472" height="46"/>
+		<circle class="st10" cx="89" cy="285" r="5"/>
+		<circle class="st10" cx="108" cy="285" r="5"/>
+		<circle class="st10" cx="127" cy="285" r="5"/>
+		<path class="st11" d="M628,272h344c4.4,0,8,3.6,8,8v10c0,4.4-3.6,8-8,8H628c-4.4,0-8-3.6-8-8v-10C620,275.6,623.6,272,628,272z"/>
+		<circle class="st7" cx="1414" cy="285" r="4"/>
+		<rect x="64" y="308" class="st8" width="322" height="574"/>
+		<path class="st12" d="M386,308v574"/>
+
+			<linearGradient id="SVGID_00000118360217211686527060000004238885115904660900_" gradientUnits="userSpaceOnUse" x1="1000.3358" y1="-2.7126" x2="1001.3358" y2="-1.7126" gradientTransform="matrix(274 0 0 87 -274004 653.9997)">
+			<stop  offset="0" style="stop-color:#E5F4E9"/>
+			<stop  offset="1" style="stop-color:#EEE0F5"/>
+		</linearGradient>
+		<path style="fill:url(#SVGID_00000118360217211686527060000004238885115904660900_);" d="M101,418h248c7.2,0,13,5.8,13,13v61
+			c0,7.2-5.8,13-13,13H101c-7.2,0-13-5.8-13-13v-61C88,423.8,93.8,418,101,418z"/>
+		<path class="st14" d="M106,482c40-56,71,13,109-32s72,6,126-12"/>
+		<circle class="st15" cx="122" cy="464" r="22"/>
+		<path class="st16" d="M100,521h250c6.6,0,12,5.4,12,12v48c0,6.6-5.4,12-12,12H100c-6.6,0-12-5.4-12-12v-48
+			C88,526.4,93.4,521,100,521z"/>
+		<path class="st17" d="M239,607h116c3.9,0,7,3.1,7,7v18c0,3.9-3.1,7-7,7H239c-3.9,0-7-3.1-7-7v-18C232,610.1,235.1,607,239,607z"/>
+		<path class="st17" d="M239,651h116c3.9,0,7,3.1,7,7v18c0,3.9-3.1,7-7,7H239c-3.9,0-7-3.1-7-7v-18C232,654.1,235.1,651,239,651z"/>
+		<path class="st7" d="M93,702h8c2.2,0,4,1.8,4,4v8c0,2.2-1.8,4-4,4h-8c-2.2,0-4-1.8-4-4v-8C89,703.8,90.8,702,93,702z"/>
+		<path class="st18" d="M93,710l3,3l6-7"/>
+		<path class="st7" d="M96,737h116c4.4,0,8,3.6,8,8v22c0,4.4-3.6,8-8,8H96c-4.4,0-8-3.6-8-8v-22C88,740.6,91.6,737,96,737z"/>
+		<path class="st17" d="M238,737h116c4.4,0,8,3.6,8,8v22c0,4.4-3.6,8-8,8H238c-4.4,0-8-3.6-8-8v-22C230,740.6,233.6,737,238,737z"/>
+		<path class="st19" d="M88,796h274"/>
+		<circle class="st7" cx="97" cy="823" r="4"/>
+		<path class="st20" d="M94,843h262c3.3,0,6,2.7,6,6v14c0,3.3-2.7,6-6,6H94c-3.3,0-6-2.7-6-6v-14C88,845.7,90.7,843,94,843z"/>
+		<g>
+			<defs>
+				<rect id="SVGID_00000160185530704097754480000006974178500067707520_" x="386" y="308" width="1150" height="574"/>
+			</defs>
+			<clipPath id="SVGID_00000078757775215728290490000003141768469851353006_">
+				<use xlink:href="#SVGID_00000160185530704097754480000006974178500067707520_"  style="overflow:visible;"/>
+			</clipPath>
+			<g id="browserMapContent" style="clip-path:url(#SVGID_00000078757775215728290490000003141768469851353006_);">
+				<rect x="386" y="308" class="st0" width="1150" height="574"/>
+				<rect x="386" y="308" class="st22" width="1150" height="574"/>
+				<path class="st23" d="M470,308h192l20,174l-129,28l-100-62L470,308z M917,336l190,7l35,117l-240,38L917,336z M927,652l174-18
+					l42,178l-205,42L927,652z M451,714l151-11l31,179H404L451,714z"/>
+				<path class="st24" d="M542.3,304.2C579.3,476.2,486,585,560,711s59,143,45,180"/>
+				<path class="st23" d="M1329.8,650.3c54-71,112-133,206-146v378h-102C1397.8,802.3,1275.8,739.3,1329.8,650.3z"/>
+				<g>
+					<path class="st25" d="M724,351h50c2.2,0,4,1.8,4,4v26c0,2.2-1.8,4-4,4h-50c-2.2,0-4-1.8-4-4v-26C720,352.8,721.8,351,724,351z"
+						/>
+					<path class="st25" d="M796,350h67c2.2,0,4,1.8,4,4v27c0,2.2-1.8,4-4,4h-67c-2.2,0-4-1.8-4-4v-27C792,351.8,793.8,350,796,350z"
+						/>
+					<path class="st25" d="M721,406h92c2.2,0,4,1.8,4,4v25c0,2.2-1.8,4-4,4h-92c-2.2,0-4-1.8-4-4v-25C717,407.8,718.8,406,721,406z"
+						/>
+					<path class="st25" d="M728,460h54c2.2,0,4,1.8,4,4v32c0,2.2-1.8,4-4,4h-54c-2.2,0-4-1.8-4-4v-32C724,461.8,725.8,460,728,460z"
+						/>
+					<path class="st25" d="M644,654h91c2.2,0,4,1.8,4,4v34c0,2.2-1.8,4-4,4h-91c-2.2,0-4-1.8-4-4v-34C640,655.8,641.8,654,644,654z"
+						/>
+					<path class="st25" d="M663,723h70c2.2,0,4,1.8,4,4v35c0,2.2-1.8,4-4,4h-70c-2.2,0-4-1.8-4-4v-35C659,724.8,660.8,723,663,723z"
+						/>
+					<path class="st25" d="M788,675h64c2.2,0,4,1.8,4,4v43c0,2.2-1.8,4-4,4h-64c-2.2,0-4-1.8-4-4v-43C784,676.8,785.8,675,788,675z"
+						/>
+					<path class="st25" d="M791,748h77c2.2,0,4,1.8,4,4v42c0,2.2-1.8,4-4,4h-77c-2.2,0-4-1.8-4-4v-42C787,749.8,788.8,748,791,748z"
+						/>
+					<path class="st25" d="M1074,515h78c2.2,0,4,1.8,4,4v35c0,2.2-1.8,4-4,4h-78c-2.2,0-4-1.8-4-4v-35
+						C1070,516.8,1071.8,515,1074,515z"/>
+					<path class="st25" d="M1187,516h57c2.2,0,4,1.8,4,4v37c0,2.2-1.8,4-4,4h-57c-2.2,0-4-1.8-4-4v-37
+						C1183,517.8,1184.8,516,1187,516z"/>
+				</g>
+				<g>
+					<path class="st26" d="M410,570l320-33l337,40l469,32.9 M640,308l41,192l-67,382 M895,308l-12,201l38,177l-37,196 M1204,308
+						l-28,206l58,368 M386,816l257-22l322,30l571-76"/>
+				</g>
+				<g>
+					<path class="st27" d="M410,570l320-33l337,40l469,32.9 M640,308l41,192l-68.4,390 M895,308l-12,201l38,177l-37,196 M1204,308
+						l-28,206l58,368 M386,816l257-22l322,30l571-76"/>
+				</g>
+				<g transform="translate(996 569) rotate(-10)">
+					<path class="st28" d="M-3-69h6c32,0,58,26,58,58l0,22c0,32-26,58-58,58h-6c-32,0-58-26-58-58l0-22C-61-43-35-69-3-69z"/>
+					<path class="st29" d="M-4-50l8,0c21.5,0,39,17.5,39,39l0,22c0,21.5-17.5,39-39,39h-8c-21.5,0-39-17.5-39-39l0-22
+						C-43-32.5-25.5-50-4-50z"/>
+					<path class="st30" d="M-26-30l52,0l0,60l-52,0L-26-30z M0-30l0,60 M-26,0l52,0"/>
+				</g>
+				<path class="st31" d="M747,513l130-61l248,36l25,196l-210,71l-199-90L747,513z"/>
+				<path class="st32" d="M747,513l130-61l248,36l25,196l-210,71l-199-90L747,513z"/>
+				<g>
+					<circle class="st33" cx="747" cy="513" r="14"/>
+					<circle class="st33" cx="877" cy="452" r="14"/>
+					<circle class="st33" cx="1125" cy="488" r="14"/>
+					<circle class="st33" cx="1150" cy="684" r="14"/>
+					<circle class="st33" cx="940" cy="755" r="14"/>
+					<circle class="st33" cx="741" cy="665" r="14"/>
+				</g>
+				<circle class="st34" cx="1137" cy="582" r="26"/>
+				<circle class="st35" cx="1137" cy="582" r="13"/>
+				<g>
+					<path class="st8" d="M415,329h22c4.4,0,8,3.6,8,8v56c0,4.4-3.6,8-8,8h-22c-4.4,0-8-3.6-8-8v-56C407,332.6,410.6,329,415,329z"
+						/>
+				</g>
+				<path class="st36" d="M418,347h16 M426,339v16 M418,384h16"/>
+				<path class="st37" d="M407,365h38"/>
+				<path class="st38" d="M768,327h278c9.4,0,17,7.6,17,17l0,0c0,9.4-7.6,17-17,17H768c-9.4,0-17-7.6-17-17l0,0
+					C751,334.6,758.6,327,768,327z"/>
+				<g>
+					<path class="st8" d="M801,816h434c7.2,0,13,5.8,13,13v21c0,7.2-5.8,13-13,13H801c-7.2,0-13-5.8-13-13v-21
+						C788,821.8,793.8,816,801,816z"/>
+				</g>
+				<circle class="st7" cx="810" cy="840" r="4"/>
+				<path class="st39" d="M924,829v22 M1089,829v22"/>
+			</g>
+		</g>
+	</g>
+</g>
+<path class="st40" d="M86,262h1428c12.2,0,22,9.8,22,22v576c0,12.2-9.8,22-22,22H86c-12.2,0-22-9.8-22-22V284
+	C64,271.8,73.8,262,86,262z"/>
+<g transform="translate(72 930)">
+	<circle class="st41" cx="20" cy="20" r="20"/>
+	<path class="st42" d="M10,26l6-14l9,13l6-11"/>
+</g>
+<g transform="translate(450 930)">
+	<circle class="st41" cx="20" cy="20" r="20"/>
+	<path class="st43" d="M9,25c-2.6-6.1,0.1-13.1,6.2-15.8S28.4,9.3,31,15.4c1.3,3.1,1.3,6.5,0,9.6 M20,20l7-6"/>
+	<circle class="st7" cx="20" cy="20" r="2"/>
+</g>
+<g transform="translate(828 930)">
+	<circle class="st44" cx="20" cy="20" r="20"/>
+	<path class="st45" d="M11,15c3.7-4.8,10.7-5.6,15.4-1.9c1.6,1.3,2.9,3,3.6,4.9 M29,26c-3.7,4.8-10.7,5.6-15.4,1.9
+		c-1.6-1.3-2.9-3-3.6-4.9 M30,11v7h-7 M10,30v-7h7"/>
+</g>
+<g transform="translate(1206 930)">
+	<circle class="st44" cx="20" cy="20" r="20"/>
+	<path class="st46" d="M12,10h17c1.7,0,3,1.3,3,3v12c0,1.7-1.3,3-3,3H12c-1.7,0-3-1.3-3-3V13C9,11.3,10.3,10,12,10z"/>
+	<path class="st47" d="M14,16l4,3l-4,3 M23,23h4"/>
+</g>
+<path class="st48" d="M72,1004h1456"/>
+<a>
+</a>
+<text transform="matrix(1 0 0 1 68 49)" class="st7 st49 st50 st51">HARELOCATION / WINDOWS CONSOLE</text>
+<text transform="matrix(1 0 0 1 170 147)" class="st52 st53 st54 st55">HareLocation</text>
+<text transform="matrix(1 0 0 1 1371 128)" class="st52 st49 st56">Windows · Node.js</text>
+<text transform="matrix(1 0 0 1 70 208)" class="st52 st53 st57">基于项目 WMPFDebugger 的面向微信小程序的定位模拟软件</text>
+<text transform="matrix(1 0 0 1 722.7676 290)" class="st58 st59 st60">127.0.0.1:8766 · HareLocation</text>
+<text transform="matrix(1 0 0 1 1428 290)" class="st7 st61 st60">本地控制台</text>
+<text transform="matrix(1 0 0 1 88 339)" class="st7 st62 st60">路线与调试控制台</text>
+<text transform="matrix(1 0 0 1 88 375)" class="st52 st63 st64">HareLocation</text>
+<text transform="matrix(1 0 0 1 88 400)" class="st58 st61 st60">点击添加路线点，拖动调整位置。</text>
+<text transform="matrix(1 0 0 1 160.8654 461.6313)" class="st52 st65 st66 st51">MAKE YOUR ROUTE.</text>
+<text transform="matrix(1 0 0 1 229.1706 481.5001)" class="st58 st65 st60">画下路线，让模拟开始。</text>
+<text transform="matrix(1 0 0 1 126.6729 552.4508)" class="st52 st49 st67">6</text>
+<text transform="matrix(1 0 0 1 115 577.4508)" class="st58 st61 st60">路线点</text>
+<text transform="matrix(1 0 0 1 201.0376 552.4508)" class="st52 st49 st67">2.40</text>
+<text transform="matrix(1 0 0 1 211 577.4508)" class="st58 st61 st60">公里</text>
+<text transform="matrix(1 0 0 1 284.7104 552.4508)" class="st52 st49 st67">18:00</text>
+<text transform="matrix(1 0 0 1 289 577.4508)" class="st58 st61 st60">预计用时</text>
+<text transform="matrix(1 0 0 1 89 627)" class="st52 st62 st68">路线速度</text>
+<text transform="matrix(1 0 0 1 245 629)" class="st52 st49 st68">8.0</text>
+<text transform="matrix(1 0 0 1 283 628)" class="st58 st61 st60">公里/小时</text>
+<text transform="matrix(1 0 0 1 89 671)" class="st52 st62 st68">路线配速</text>
+<text transform="matrix(1 0 0 1 245 673)" class="st52 st49 st68">7:30</text>
+<text transform="matrix(1 0 0 1 304 672)" class="st58 st61 st60">每公里</text>
+<text transform="matrix(1 0 0 1 115 716)" class="st52 st61 st68">闭合路线 · 循环 3 圈</text>
+<text transform="matrix(1 0 0 1 126 762)" class="st8 st62 st68">保存路线</text>
+<text transform="matrix(1 0 0 1 261.7212 762)" class="st52 st61 st68">导出 JSON</text>
+<text transform="matrix(1 0 0 1 111 828)" class="st7 st61 st60">WMPFDebugger 已就绪</text>
+<text transform="matrix(1 0 0 1 102 861)" class="st7 st61 st60">模拟程序：定位接口已注入</text>
+<text transform="matrix(0.9594 -0.282 0.282 0.9594 1014.5754 750.923)" class="st52 st62 st60">运动场</text>
+<text transform="matrix(0.988 -0.1547 0.1547 0.988 1005.8443 421.6687)" class="st52 st62 st69">校园绿地</text>
+<text transform="matrix(1 0 0 1 737.2998 481.5001)" class="st52 st62 st60">图书馆</text>
+<text transform="matrix(0.9956 9.397401e-02 -9.397401e-02 0.9956 705.8156 803.7927)" class="st52 st62 st60">校园南路</text>
+<text transform="matrix(1 0 0 1 743.2998 518)" class="st52 st62 st60">1</text>
+<text transform="matrix(1 0 0 1 873.2998 457)" class="st52 st62 st60">2</text>
+<text transform="matrix(1 0 0 1 1121.2998 493)" class="st52 st62 st60">3</text>
+<text transform="matrix(1 0 0 1 1146.2998 689)" class="st52 st62 st60">4</text>
+<text transform="matrix(1 0 0 1 936.2998 760)" class="st52 st62 st60">5</text>
+<text transform="matrix(1 0 0 1 737.2998 670)" class="st52 st62 st60">6</text>
+<text transform="matrix(1 0 0 1 1146.4927 603.5004)" class="st70 st62 st50">当前模拟位置</text>
+<text transform="matrix(1 0 0 1 806.0049 350)" class="st58 st61 st60">点击地图添加点 · 拖动编号点调整位置</text>
+<text transform="matrix(1 0 0 1 824 845)" class="st7 st62 st60">模拟运行中</text>
+<text transform="matrix(1 0 0 1 943 845)" class="st52 st62 st68">配速 7′30″ / km</text>
+<text transform="matrix(1 0 0 1 1107 845)" class="st52 st62 st68">第 1 / 3 圈</text>
+<text transform="matrix(1 0 0 1 1387.6748 869)" class="st58 st61 st71">界面与路线示意 · 非真实地图</text>
+<text transform="matrix(1 0 0 1 124 948)" class="st52 st62 st66">图形化路线编辑</text>
+<text transform="matrix(1 0 0 1 124 973)" class="st58 st61 st50">点选 · 拖动 · 本地导入导出</text>
+<text transform="matrix(1 0 0 1 502 948)" class="st52 st62 st66">速度 / 配速设置</text>
+<text transform="matrix(1 0 0 1 502 973)" class="st58 st61 st50">运行中也能随时调整</text>
+<text transform="matrix(1 0 0 1 880 948)" class="st52 st62 st66">闭合路线循环</text>
+<text transform="matrix(1 0 0 1 880 973)" class="st58 st61 st50">自由设置圈数与重复次数</text>
+<text transform="matrix(1 0 0 1 1258 948)" class="st52 st62 st66">网页统一控制台</text>
+<text transform="matrix(1 0 0 1 1258 973)" class="st58 st61 st50">调试器与模拟进程集中管理</text>
+<text transform="matrix(1 0 0 1 72 1044)" class="st58 st59 st68">WINDOWS PC · NODE.JS 22+ · GPL-2.0-ONLY</text>
+<text transform="matrix(1 0 0 1 1250 1043)" class="st52 st49 st72">github.com/Csq-bst/HareLocation</text>
+</svg>

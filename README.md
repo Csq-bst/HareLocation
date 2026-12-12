@@ -9,9 +9,11 @@
 [![作者 Csq-bst](https://img.shields.io/badge/作者-Csq--bst-0088CC?style=flat)](https://github.com/Csq-bst)
 [![许可证 GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-7B61A8?style=flat)](./LICENSE)
 
-[快速开始](#从源码安装) · [完整操作指南](./完整操作指南.md) · [下载发行版](https://github.com/Csq-bst/HareLocation/releases) · [反馈问题](https://github.com/Csq-bst/HareLocation/issues)
+[快速开始](#从源码安装) · [完整操作指南](./完整操作指南.md) · [更新日志](./CHANGELOG.md) · [下载发行版](https://github.com/Csq-bst/HareLocation/releases) · [反馈问题](https://github.com/Csq-bst/HareLocation/issues)
 
 </div>
+
+![HareLocation 宣传图](./assets/HareLocation-promo-01.png)
 
 HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模拟程序。它提供地图路线编辑、速度与配速设置、闭合路线循环，以及运行中的速度和圈数调整；网页同时管理 WMPFDebugger 和模拟进程。
 
@@ -29,6 +31,7 @@ HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模
 | 模拟位置显示 | 网页地图实时显示模拟点，支持一键定位到当前点 |
 | 多种地图底图 | OpenStreetMap、天地图矢量和影像；天地图需自备密钥 |
 | 统一调试控制台 | 启停 WMPFDebugger、管理模拟进程、查看日志、释放调试端口 |
+| 移动设备模拟 | 将已适配目标可见的设备特征模拟为移动端设备，支持恢复原始环境 |
 | 整活模式 | 解除速度上限，载入京沪铁路、京藏高速或沪蓉高速示意线路 |
 
 路线编辑器和模拟程序在本目录；WMPFDebugger 源码及依赖配置在 `WMPFDebugger/` 子目录。网页端口为 **8766**，调试器使用 **62000** 和 **9421**。
@@ -68,6 +71,21 @@ HareLocation 是一款适用于 **Windows PC 微信小程序**的定位路径模
 ### 路线、配速与循环
 
 在地图上依次点击添加路线点，拖动编号点调整位置；左侧可以删除、撤销和清空。勾选“闭合路线”会把末点连回起点；“追加重复次数”表示首圈之外再走几圈。路线速度和配速可以互相换算，配速格式如 `7:30`，表示每公里 7 分 30 秒。点击“保存路线”会更新 `route.json`；点击“导出 JSON”可另存到本地。
+
+### 移动设备模拟
+
+将小程序可见的设备特征模拟为移动端设备。当前提供统一的安卓／小米测试资料，同步系统与设备信息接口、业务缓存、页面 `navigator`、实际请求 User-Agent 和 Client Hints。
+
+1. 在 PC 微信打开目标小程序，并连接 WMPFDebugger。
+2. 点击“启用移动设备模拟”，等待状态提示已启用。
+3. **保持 HareLocation 控制台网页打开**；刷新网页、断开调试或重新打开小程序后，需要再次启用。
+4. 点击“恢复原始环境”可撤销设备接口、页面属性、新文档注入规则及原生请求 UA 的修改。
+
+目前仅对内置适配器识别的目标生效，并非对任意小程序自动通用。模拟资料包括 Android 15、Xiaomi、ARM64、8 GB 内存、微信版本 8.0.65 和像素比 3；这些是测试值，不是从真实手机读取的硬件信息。
+
+同步接口、异步回调和 Promise 使用同一套资料，权限、屏幕尺寸及接口失败结果保留真实值。原生请求 UA 通过 [CDP 的 User-Agent 覆盖接口](https://chromedevtools.github.io/devtools-protocol/tot/Network/#method-setUserAgentOverride)设置，调试会话会保持连接；断开或关闭目标时，面板会提示接管不完整。若目标初始化曾被平台检查中断，适配器会尝试恢复一次，重复启用不会重复初始化。
+
+移动设备模拟不启动跑步记录，不修改登录身份、业务签名或服务端结果，也不会让 PC 获得手机的原生定位、蓝牙或底层设备证明能力。身份认证及业务操作仍需按小程序正常流程完成。
 
 ### 整活模式
 

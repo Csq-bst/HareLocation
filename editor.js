@@ -18,6 +18,8 @@ var debuggerManaged = false;
 var simulatorControls = null;
 var controlBusy = false;
 var runtimeSpeedDirty = false;
+var sportRunCompatibilityBusy = false;
+var sportRunCompatibilityConnection = null;
 var jokeModeInput = document.getElementById("joke-mode");
 var jokeOptions = document.getElementById("joke-options");
 
@@ -755,6 +757,7 @@ async function refreshDebuggerStatus() {
         document.getElementById("debugger-status").textContent = error.message;
         document.getElementById("start-simulator").disabled = true;
     }
+    updateSportRunCompatibilityButtons();
 }
 
 document.getElementById("start-debugger").addEventListener("click", async function () {
@@ -903,6 +906,552 @@ async function loadRoute() {
         showStatus(error.message, "error");
     }
 }
+
+function getSportRunDeviceProfile() {
+    // 这是一套一致的测试资料，不是从真实手机读取的硬件信息。
+    // wx 返回值、渲染页面和原生请求头都使用它，避免多个接口互相矛盾。
+    return {
+        version: 3,
+        fields: {
+            platform: "android", brand: "Xiaomi", model: "Xiaomi",
+            system: "Android 15", deviceType: "phone", version: "8.0.65",
+            CPUType: "arm64-v8a", cpuType: "arm64-v8a",
+            deviceAbi: "arm64-v8a", abi: "arm64-v8a",
+            memorySize: 8192, benchmarkLevel: 50, pixelRatio: 3, devicePixelRatio: 3
+        },
+        navigatorPlatform: "Linux aarch64",
+        hardwareConcurrency: 8,
+        deviceMemory: 8,
+        maxTouchPoints: 5,
+        userAgent: "Mozilla/5.0 (Linux; Android 15; Xiaomi) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36 " +
+            "MicroMessenger/8.0.65 NetType/WIFI Language/zh_CN MiniProgramEnv/android",
+        userAgentMetadata: {
+            brands: [{ brand: "Chromium", version: "150" }],
+            platform: "Android", platformVersion: "15.0.0",
+            architecture: "arm", bitness: "64", model: "Xiaomi", mobile: true
+        }
+    };
+}
+
+// 此函数通过 CDP 序列化后在 SportRun 运行时执行。
+// 注入表达式同时携带上面的资料函数，不引用网页状态或 DOM。
+function installSportRunCompatibility(enable) {
+    var installed = globalThis.__hareSportRunCompatibility;
+    if (!enable) {
+        if (!installed) {
+            return { ok: true, message: "移动设备模拟尚未启用。" };
+        }
+        installed.restore();
+        return { ok: true, message: "已恢复原始设备环境。" };
+    }
+    var settings = getSportRunDeviceProfile();
+    if (installed && installed.version === settings.version) {
+        return { ok: true, message: "移动设备模拟已启用。" };
+    }
+    if (typeof wx === "undefined" || typeof getApp !== "function") {
+        return { ok: false, error: "未找到小程序的运行环境。" };
+    }
+    var app = getApp();
+    var data = app && app.globalData;
+    if (!data || data.wxappname !== "SportRun") {
+        return { ok: false, error: "当前小程序尚未适配移动设备模拟。" };
+    }
+    // 旧版只接管 platform。升级时先恢复旧描述符，再安装统一资料，
+    // 避免新旧包装层叠加；升级不会重放已执行过的 onLaunch。
+    var upgrading = !!installed;
+    if (installed) {
+        installed.restore();
+    }
+    var profile = settings.fields;
+    var userAgent = settings.userAgent;
+    var syncNames = ["getSystemInfoSync", "getDeviceInfo", "getAppBaseInfo"];
+    var asyncNames = ["getSystemInfo", "getSystemInfoAsync", "getRendererUserAgent"];
+    var names = syncNames.concat(asyncNames);
+    var originals = {};
+    var originalFunctions = {};
+    var cachedDescriptors = {};
+    var statusDescriptor = Object.getOwnPropertyDescriptor(data, "platformStatus");
+    if (!statusDescriptor || !statusDescriptor.configurable || typeof wx.getSystemInfoSync !== "function") {
+        return { ok: false, error: "平台属性无法安全替换，请关闭并重新打开小程序后重试。" };
+    }
+    for (var index = 0; index < names.length; index++) {
+        var name = names[index];
+        if (typeof wx[name] !== "function") {
+            continue;
+        }
+        var descriptor = Object.getOwnPropertyDescriptor(wx, name);
+        if (!descriptor || !descriptor.configurable) {
+            return { ok: false, error: name + " 无法替换，未安装设备资料。" };
+        }
+        originals[name] = descriptor;
+        originalFunctions[name] = wx[name];
+    }
+    var profileKeys = Object.keys(profile);
+    for (var fieldIndex = 0; fieldIndex < profileKeys.length; fieldIndex++) {
+        var field = profileKeys[fieldIndex];
+        var cached = Object.getOwnPropertyDescriptor(data, field);
+        if (cached && !cached.configurable) {
+            return { ok: false, error: "缓存字段 " + field + " 无法替换。" };
+        }
+        // 只接管业务已经缓存的设备字段，不向业务状态中添加无关属性。
+        if (cached) {
+            cachedDescriptors[field] = cached;
+        }
+    }
+    var blocked = data.platformStatus === 1 && !upgrading;
+    if (blocked && typeof app.onLaunch !== "function") {
+        return { ok: false, error: "启动流程已中断，且未找到可恢复的初始化入口。" };
+    }
+    function normalize(name, result) {
+        if (!result || typeof result !== "object" ||
+            typeof result.errMsg === "string" && result.errMsg.indexOf(":fail") !== -1) {
+            return result;
+        }
+        var output = Object.assign({}, result);
+        // 这是 PC 微信专属字段，安卓资料中不保留该字段。
+        delete output.PCKernelVersion;
+        if (name === "getAppBaseInfo") {
+            output.version = profile.version;
+            return output;
+        }
+        if (name === "getRendererUserAgent") {
+            if (typeof output.userAgent === "string") {
+                output.userAgent = userAgent;
+            }
+            return output;
+        }
+        output.platform = profile.platform;
+        output.brand = profile.brand;
+        output.model = profile.model;
+        output.system = profile.system;
+        for (var fieldIndex = 0; fieldIndex < profileKeys.length; fieldIndex++) {
+            var key = profileKeys[fieldIndex];
+            if (Object.prototype.hasOwnProperty.call(output, key)) {
+                output[key] = profile[key];
+            }
+        }
+        return output;
+    }
+    function makeReplacement(name) {
+        var original = originalFunctions[name];
+        return function () {
+            var args = Array.prototype.slice.call(arguments);
+            if (asyncNames.indexOf(name) !== -1 && args[0] && typeof args[0] === "object") {
+                var options = Object.assign({}, args[0]);
+                // success 和 complete 都会收到设备信息，必须使用同一套资料。
+                // 保留 fail 的原始行为，也不改调用者传入的 options 对象。
+                ["success", "complete"].forEach(function (key) {
+                    var callback = options[key];
+                    if (typeof callback === "function") {
+                        options[key] = function (result) {
+                            return callback.call(this, normalize(name, result));
+                        };
+                    }
+                });
+                args[0] = options;
+            }
+            var result = original.apply(wx, args);
+            // 新基础库可能以 Promise 返回异步信息；不把拒绝转换成成功。
+            if (result && typeof result.then === "function") {
+                return result.then(function (value) { return normalize(name, value); });
+            }
+            return asyncNames.indexOf(name) === -1 ? normalize(name, result) : result;
+        };
+    }
+    function restore() {
+        Object.keys(originals).forEach(function (name) {
+            Object.defineProperty(wx, name, originals[name]);
+        });
+        Object.defineProperty(data, "platformStatus", statusDescriptor);
+        Object.keys(cachedDescriptors).forEach(function (key) {
+            Object.defineProperty(data, key, cachedDescriptors[key]);
+        });
+        delete globalThis.__hareSportRunCompatibility;
+    }
+    try {
+        Object.keys(originals).forEach(function (name) {
+            // 微信原始 API 可能由 getter 提供，完整描述符留给 restore 使用。
+            Object.defineProperty(wx, name, {
+                configurable: true, enumerable: originals[name].enumerable,
+                writable: true, value: makeReplacement(name)
+            });
+        });
+        Object.defineProperty(data, "platformStatus", {
+            configurable: true,
+            enumerable: statusDescriptor.enumerable,
+            get: function () { return 0; },
+            // 保留 setter，避免业务代码在严格模式赋值时抛错。
+            set: function () {}
+        });
+        Object.keys(cachedDescriptors).forEach(function (key) {
+            Object.defineProperty(data, key, {
+                configurable: true, enumerable: cachedDescriptors[key].enumerable,
+                get: function () { return profile[key]; },
+                set: function () {}
+            });
+        });
+        globalThis.__hareSportRunCompatibility = {
+            version: settings.version, restore: restore, apis: Object.keys(originals)
+        };
+        if (blocked) {
+            // 原 onLaunch 在平台检查处提前 return，不能只把标记改成 0。
+            // 仅首次恢复这一被中断的启动；重复启用会在函数入口直接返回。
+            var options = typeof wx.getLaunchOptionsSync === "function" ? wx.getLaunchOptionsSync() : {};
+            app.onLaunch(options);
+        }
+        var pages = typeof getCurrentPages === "function" ? getCurrentPages() : [];
+        var page = pages.length ? pages[pages.length - 1] : null;
+        // 仅关闭旧的前端平台弹窗，保留服务端返回的真实错误提示。
+        if (page && page.data && page.data.errormodelmsg === "小程序环境异常" &&
+            typeof page.selectComponent === "function") {
+            var dialog = page.selectComponent("#errormodel");
+            if (dialog && typeof dialog.hideAlertView === "function") {
+                dialog.hideAlertView();
+            }
+        }
+        if (blocked && page && typeof page.onShow === "function") {
+            page.onShow();
+        }
+        return { ok: true, apis: Object.keys(originals), message:
+            "移动设备模拟已启用。" + (blocked ? "请等待小程序初始化。" :
+            "请刷新小程序首页检查服务端结果。") };
+    } catch (error) {
+        restore();
+        return { ok: false, error: "初始化恢复失败，已撤销补丁：" + error.message };
+    }
+}
+
+function installSportRunRendererProfile(enable, settings) {
+    if (typeof navigator === "undefined") {
+        return { ok: true, skipped: true };
+    }
+    var installed = globalThis.__hareSportRunRendererProfile;
+    if (!enable) {
+        if (installed) {
+            installed.restore();
+        }
+        return { ok: true };
+    }
+    if (installed && installed.version === settings.version) {
+        return { ok: true };
+    }
+    if (installed) {
+        installed.restore();
+    }
+    var saved = [];
+    function replace(object, key, value) {
+        var descriptor = Object.getOwnPropertyDescriptor(object, key);
+        if (descriptor && !descriptor.configurable) {
+            throw new Error(key + " 无法替换");
+        }
+        saved.push({ object: object, key: key, descriptor: descriptor });
+        Object.defineProperty(object, key, {
+            configurable: true, enumerable: descriptor ? descriptor.enumerable : true,
+            get: function () { return value; }
+        });
+    }
+    function restore() {
+        // 原来从原型读取的属性需要删除覆盖项，而不是写回一个固定值。
+        saved.forEach(function (item) {
+            if (item.descriptor) {
+                Object.defineProperty(item.object, item.key, item.descriptor);
+            } else {
+                delete item.object[item.key];
+            }
+        });
+        delete globalThis.__hareSportRunRendererProfile;
+    }
+    try {
+        replace(navigator, "platform", settings.navigatorPlatform);
+        replace(navigator, "userAgent", settings.userAgent);
+        replace(navigator, "appVersion", settings.userAgent.replace(/^Mozilla\//, ""));
+        replace(navigator, "hardwareConcurrency", settings.hardwareConcurrency);
+        replace(navigator, "deviceMemory", settings.deviceMemory);
+        replace(navigator, "maxTouchPoints", settings.maxTouchPoints);
+        if (Object.prototype.hasOwnProperty.call(globalThis, "devicePixelRatio")) {
+            replace(globalThis, "devicePixelRatio", settings.fields.pixelRatio);
+        }
+        globalThis.__hareSportRunRendererProfile = { version: settings.version, restore: restore };
+        return { ok: true };
+    } catch (error) {
+        restore();
+        return { ok: false, error: error.message };
+    }
+}
+
+function updateSportRunCompatibilityButtons() {
+    var disabled = sportRunCompatibilityBusy || !debuggerReady;
+    document.getElementById("enable-sportrun-compat").disabled = disabled;
+    document.getElementById("restore-sportrun-compat").disabled = disabled;
+}
+
+async function applySportRunCompatibility(enable) {
+    if (sportRunCompatibilityBusy) {
+        return;
+    }
+    sportRunCompatibilityBusy = true;
+    updateSportRunCompatibilityButtons();
+    var status = document.getElementById("sportrun-compat-status");
+    status.className = "status";
+    status.textContent = "正在连接小程序…";
+    if (sportRunCompatibilityConnection) {
+        try {
+            if (enable) {
+                status.className = "status success";
+                status.textContent = "移动设备模拟已启用，请保持本控制台打开。";
+            } else {
+                await sportRunCompatibilityConnection.stop();
+                status.className = "status success";
+                status.textContent = "已恢复原始设备环境。";
+            }
+        } catch (error) {
+            status.className = "status error";
+            status.textContent = error.message;
+        } finally {
+            sportRunCompatibilityBusy = false;
+            updateSportRunCompatibilityButtons();
+        }
+        return;
+    }
+    // 复用本地调试器的 CDP 端口，独立于路线模拟，不会改动 appId 或路线。
+    var socket = new WebSocket("ws://127.0.0.1:62000");
+    var pending = new Map();
+    var contexts = new Set();
+    var sessionId = null;
+    var settings = getSportRunDeviceProfile();
+    var retained = false;
+    var nativeApplied = false;
+    var businessApplied = false;
+    var scriptIdentifier = null;
+    var connection = { stop: null, closing: false };
+    var nextId = 100000000 + Math.floor(Math.random() * 500000000);
+    function send(method, params, session) {
+        return new Promise(function (resolve, reject) {
+            if (socket.readyState !== WebSocket.OPEN) {
+                reject(new Error("调试连接未打开"));
+                return;
+            }
+            var id = ++nextId;
+            var timer = setTimeout(function () {
+                pending.delete(id);
+                reject(new Error(method + " 响应超时"));
+            }, 5000);
+            pending.set(id, { resolve: resolve, reject: reject, timer: timer });
+            var request = { id: id, method: method, params: params || {} };
+            if (session) {
+                request.sessionId = session;
+            }
+            socket.send(JSON.stringify(request));
+        });
+    }
+    function rendererExpression(enabled) {
+        return "(" + installSportRunRendererProfile.toString() + ")(" +
+            JSON.stringify(enabled) + "," + JSON.stringify(settings) + ")";
+    }
+    function businessExpression(enabled) {
+        return "(function(){" + getSportRunDeviceProfile.toString() +
+            ";return (" + installSportRunCompatibility.toString() + ")(" +
+            JSON.stringify(enabled) + ");})()";
+    }
+    async function applyRenderer(contextId, enabled) {
+        var result = await send("Runtime.evaluate", {
+            contextId: contextId, expression: rendererExpression(enabled), returnByValue: true
+        }, sessionId);
+        var value = result.result && result.result.value;
+        if (result.exceptionDetails || !value || !value.ok) {
+            throw new Error(value && value.error || "渲染页面资料接管失败");
+        }
+    }
+    async function closeConnection(restore) {
+        if (connection.closing) {
+            return;
+        }
+        connection.closing = true;
+        var errors = [];
+        if (socket.readyState === WebSocket.OPEN && sessionId) {
+            if (restore) {
+                for (var contextId of contexts) {
+                    try {
+                        // 所有还存活的上下文一起恢复，包括异步创建的渲染页面。
+                        var restored = await send("Runtime.evaluate", {
+                            contextId: contextId,
+                            expression: "(function(){" +
+                                "if(globalThis.__hareSportRunCompatibility)globalThis.__hareSportRunCompatibility.restore();" +
+                                "if(globalThis.__hareSportRunRendererProfile)globalThis.__hareSportRunRendererProfile.restore();" +
+                                "return true;})()", returnByValue: true
+                        }, sessionId);
+                        if (restored.exceptionDetails) {
+                            errors.push("部分页面属性恢复失败");
+                        }
+                    } catch (error) {
+                        // 页面关闭后，其注入属性已随上下文销毁，无需再恢复。
+                        if (!/context|target.*closed|session.*closed/i.test(error.message)) {
+                            errors.push(error.message);
+                        }
+                    }
+                }
+            }
+            if (scriptIdentifier) {
+                try {
+                    await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: scriptIdentifier }, sessionId);
+                } catch (error) { errors.push("新页面注入规则清理失败：" + error.message); }
+            }
+            if (nativeApplied) {
+                try {
+                    // 空 UA 撤销此调试会话的原生覆盖；不是写一个伪造的 Windows UA。
+                    await send("Network.setUserAgentOverride", { userAgent: "", platform: "", acceptLanguage: "" }, sessionId);
+                } catch (error) { errors.push("原生 UA 恢复失败：" + error.message); }
+            }
+            try { await send("Target.detachFromTarget", { sessionId: sessionId }); } catch (error) {}
+        }
+        socket.close();
+        if (sportRunCompatibilityConnection === connection) {
+            sportRunCompatibilityConnection = null;
+        }
+        if (errors.length) {
+            throw new Error(errors.join("；") + "。可关闭并重新打开小程序恢复原始环境。");
+        }
+    }
+    connection.stop = function () { return closeConnection(true); };
+    socket.addEventListener("message", function (event) {
+        var message;
+        try { message = JSON.parse(event.data); } catch (error) { return; }
+        var callback = pending.get(message.id);
+        if (callback) {
+            pending.delete(message.id);
+            clearTimeout(callback.timer);
+            if (message.error) {
+                callback.reject(new Error(message.error.message || "调试请求失败"));
+            } else {
+                callback.resolve(message.result);
+            }
+        }
+        if (message.sessionId === sessionId && message.method === "Runtime.executionContextCreated") {
+            contexts.add(message.params.context.id);
+            if (retained && !connection.closing) {
+                applyRenderer(message.params.context.id, true).catch(function (error) {
+                    status.className = "status error";
+                    status.textContent = "新页面接管失败：" + error.message;
+                });
+            }
+        }
+        if (message.sessionId === sessionId && message.method === "Runtime.executionContextDestroyed") {
+            contexts.delete(message.params.executionContextId);
+        }
+        if (message.method === "Target.detachedFromTarget" && message.params &&
+            message.params.sessionId === sessionId && retained && !connection.closing) {
+            // 调试器仍在运行时，小程序自身也可能已关闭；此时不能继续显示接管成功。
+            socket.close();
+        }
+    });
+    socket.addEventListener("close", function () {
+        pending.forEach(function (callback) {
+            clearTimeout(callback.timer);
+            callback.reject(new Error("调试连接已断开"));
+        });
+        pending.clear();
+        if (!connection.closing && sportRunCompatibilityConnection === connection) {
+            sportRunCompatibilityConnection = null;
+            status.className = "status error";
+            status.textContent = "调试连接已断开，资料接管已不完整；请重新启用或重开小程序。";
+        }
+    });
+    try {
+        await new Promise(function (resolve, reject) {
+            var timer = setTimeout(function () { reject(new Error("连接调试器超时")); }, 5000);
+            socket.addEventListener("open", function () { clearTimeout(timer); resolve(); }, { once: true });
+            socket.addEventListener("error", function () {
+                clearTimeout(timer);
+                reject(new Error("无法连接调试器，请先启动 WMPFDebugger。"));
+            }, { once: true });
+        });
+        var targets = await send("Target.getTargets");
+        var target = targets.targetInfos.find(function (item) {
+            return item.type === "page" && item.url.indexOf("/wx38e861eeabefe867/") !== -1;
+        });
+        if (!target) {
+            throw new Error("未找到已适配的小程序，请先在 PC 微信打开目标小程序。");
+        }
+        var attached = await send("Target.attachToTarget", { targetId: target.targetId, flatten: true });
+        sessionId = attached.sessionId;
+        await send("Runtime.enable", {}, sessionId);
+        if (enable) {
+            // wx.request 的 UA 由 Chromium 网络层产生，改 JS 返回值并不能替换它。
+            // 必须在可能恢复 onLaunch、触发请求之前设置原生 UA 和 Client Hints。
+            await send("Network.setUserAgentOverride", {
+                userAgent: settings.userAgent, platform: settings.navigatorPlatform,
+                acceptLanguage: "zh-CN,zh", userAgentMetadata: settings.userAgentMetadata
+            }, sessionId);
+            nativeApplied = true;
+            var script = await send("Page.addScriptToEvaluateOnNewDocument", {
+                source: rendererExpression(true)
+            }, sessionId);
+            scriptIdentifier = script.identifier;
+        } else {
+            // 网页刷新后没有旧连接句柄，也允许清理小程序中的剩余 JS 补丁。
+            await send("Network.setUserAgentOverride", { userAgent: "", platform: "", acceptLanguage: "" }, sessionId);
+        }
+        for (var rendererContextId of contexts) {
+            await applyRenderer(rendererContextId, enable);
+        }
+        var applied = null;
+        for (var contextId of contexts) {
+            var probe = await send("Runtime.evaluate", {
+                contextId: contextId,
+                expression: "typeof wx !== 'undefined' && typeof wx.getSystemInfoSync === 'function' && typeof getApp === 'function'",
+                returnByValue: true
+            }, sessionId);
+            if (!probe.result || probe.result.value !== true) {
+                continue;
+            }
+            var result = await send("Runtime.evaluate", {
+                contextId: contextId,
+                expression: businessExpression(enable),
+                returnByValue: true
+            }, sessionId);
+            if (result.exceptionDetails) {
+                throw new Error("兼容脚本执行失败：" + result.exceptionDetails.text);
+            }
+            applied = result.result && result.result.value;
+            businessApplied = !!(applied && applied.ok && enable);
+            break;
+        }
+        if (!applied || !applied.ok) {
+            throw new Error(applied && applied.error || "未找到可操作的小程序运行环境。");
+        }
+        status.className = "status success";
+        if (enable) {
+            // 原生覆盖随调试会话存在，不能在函数结束时立即 detach。
+            retained = true;
+            sportRunCompatibilityConnection = connection;
+            status.textContent = "移动设备模拟已启用，请保持本控制台打开。";
+        } else {
+            status.textContent = "已恢复原始设备环境。";
+        }
+    } catch (error) {
+        status.className = "status error";
+        status.textContent = error.message;
+    } finally {
+        if (!retained) {
+            try {
+                await closeConnection(businessApplied || nativeApplied);
+            } catch (error) {
+                status.className = "status error";
+                status.textContent += "；" + error.message;
+            }
+        }
+        sportRunCompatibilityBusy = false;
+        updateSportRunCompatibilityButtons();
+    }
+}
+
+document.getElementById("enable-sportrun-compat").addEventListener("click", function () {
+    applySportRunCompatibility(true);
+});
+document.getElementById("restore-sportrun-compat").addEventListener("click", function () {
+    applySportRunCompatibility(false);
+});
 
 loadRoute();
 refreshDebuggerStatus();

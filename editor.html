@@ -129,6 +129,16 @@
                 <pre id="simulator-log" class="simulator-log" aria-label="运行日志"></pre>
             </section>
 
+            <section class="debugger-section" aria-label="移动设备模拟">
+                <h2>移动设备模拟</h2>
+                <p class="hint">将小程序可见的设备特征模拟为移动端设备。启用后请保持本控制台打开；刷新网页、断开调试或重新打开小程序后，需要再次启用。</p>
+                <div class="actions">
+                    <button id="enable-sportrun-compat" type="button" disabled>启用移动设备模拟</button>
+                    <button id="restore-sportrun-compat" type="button" disabled>恢复原始环境</button>
+                </div>
+                <div id="sportrun-compat-status" class="status" role="status">移动设备模拟未启用。</div>
+            </section>
+
             <section class="points-section" aria-label="路线点列表">
                 <h2>路线点 <small>点击列表可定位</small></h2>
                 <ol id="points-list"></ol>
