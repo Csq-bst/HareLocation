@@ -12,6 +12,8 @@ assert.ok(start >= 0 && end > start);
 function fixture(options = {}) {
     const commands = [];
     const elements = {};
+    const timers = new Map();
+    let nextTimer = 0;
     let lastSocket;
     class FakeSocket {
         static OPEN = 1;
@@ -37,11 +39,11 @@ function fixture(options = {}) {
             setImmediate(() => {
                 let result = {};
                 if (request.method === "Target.getTargets") {
-                    result = { targetInfos: options.missingTarget ? [] : [{ type: "page", targetId: "sport", url: "https://servicewechat.com/wx38e861eeabefe867/58/page-frame.html" }] };
+                    result = { targetInfos: options.missingTarget ? [] : (options.targets || [{ type: "page", targetId: "sport", url: "https://servicewechat.com/wx1111111111111111/58/page-frame.html" }]) };
                 }
                 if (request.method === "Target.attachToTarget") result = { sessionId: "sport-session" };
                 if (request.method === "Runtime.enable") {
-                    for (const id of [1, 2]) this.message({ sessionId: "sport-session", method: "Runtime.executionContextCreated", params: { context: { id } } });
+                    for (const id of options.contexts || [1, 2]) this.message({ sessionId: "sport-session", method: "Runtime.executionContextCreated", params: { context: { id } } });
                 }
                 if (request.method === "Page.addScriptToEvaluateOnNewDocument") result = { identifier: "renderer-rule" };
                 if (request.method === "Network.setUserAgentOverride" && request.params.userAgent && options.nativeFailure) {
@@ -51,8 +53,11 @@ function fixture(options = {}) {
                 if (request.method === "Runtime.evaluate") {
                     const expression = request.params.expression;
                     let value = { ok: true, message: "profile enabled" };
-                    if (expression.startsWith("typeof wx")) value = request.params.contextId === 1;
-                    if (expression.includes("return (function installSportRunCompatibility") && options.businessFailure) value = { ok: false, error: "initialization failed" };
+                    if (expression.startsWith("typeof wx")) value = !options.noApis && (options.eligibleContexts || [1]).includes(request.params.contextId);
+                    if (expression.includes("return (function installSportRunCompatibility")) {
+                        value = options.businessFailure ? { ok: false, error: "initialization failed" } :
+                            { ok: true, apis: ["getDeviceInfo"], stats: { totalCalls: options.calls || 0, skipped: [] } };
+                    }
                     result = { result: { value } };
                 }
                 this.message({ id: request.id, result });
@@ -62,6 +67,9 @@ function fixture(options = {}) {
     }
     const context = vm.createContext({
         WebSocket: FakeSocket, setTimeout, clearTimeout,
+        setInterval: function (fn) { timers.set(++nextTimer, fn); return nextTimer; },
+        clearInterval: function (id) { timers.delete(id); },
+        routeConfig: { appId: options.appId || "wx1111111111111111" },
         debuggerReady: true, sportRunCompatibilityBusy: false, sportRunCompatibilityConnection: null,
         document: { getElementById: function (id) {
             if (!elements[id]) elements[id] = { className: "", textContent: "", disabled: false };
@@ -69,7 +77,7 @@ function fixture(options = {}) {
         } }
     });
     vm.runInContext(source.slice(start, end), context);
-    return { context, commands, elements, socket: () => lastSocket };
+    return { context, commands, elements, timers, socket: () => lastSocket };
 }
 
 test("enable keeps native UA session alive and restore clears every override", async function () {
@@ -131,4 +139,35 @@ test("closing the mini program invalidates the retained connection", async funct
     assert.equal(env.socket().readyState, 3);
     assert.equal(env.context.sportRunCompatibilityConnection, null);
     assert.equal(env.elements["sportrun-compat-status"].className, "status error");
+});
+
+test("uses the selected ID rather than a fixed program ID", async function () {
+    const env = fixture({ appId: "wx2222222222222222", targets: [
+        { type: "page", targetId: "other", url: "https://servicewechat.com/wx1111111111111111/1/page-frame.html" },
+        { type: "page", targetId: "chosen", url: "https://servicewechat.com/wx2222222222222222/1/page-frame.html" }
+    ] });
+    await env.context.applySportRunCompatibility(true);
+    assert.equal(env.commands.find(c => c.method === "Target.attachToTarget").params.targetId, "chosen");
+    assert.equal(env.context.sportRunCompatibilityConnection.appId, "wx2222222222222222");
+    await env.context.applySportRunCompatibility(false);
+});
+
+test("no device APIs means native and renderer profiles are not installed", async function () {
+    const env = fixture({ noApis: true });
+    await env.context.applySportRunCompatibility(true);
+    assert.equal(env.commands.some(c => c.method === "Network.setUserAgentOverride"), false);
+    assert.equal(env.context.sportRunCompatibilityConnection, null);
+    assert.match(env.elements["sportrun-compat-status"].textContent, /设备信息接口/);
+});
+
+test("live counter updates and monitor is removed on restore", async function () {
+    const options = { calls: 0 };
+    const env = fixture(options);
+    await env.context.applySportRunCompatibility(true);
+    assert.match(env.elements["sportrun-compat-status"].textContent, /等待小程序调用/);
+    options.calls = 3;
+    await Array.from(env.timers.values())[0]();
+    assert.match(env.elements["sportrun-compat-status"].textContent, /3 次调用/);
+    await env.context.applySportRunCompatibility(false);
+    assert.equal(env.timers.size, 0);
 });

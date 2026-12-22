@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const childProcess = require("node:child_process");
 const net = require("node:net");
+const targetTools = require("./targets.cjs");
 
 if (Number(process.versions.node.split(".")[0]) < 22) {
     console.error("需要 Node.js 22 或以上版本；请先运行 Setup.ps1 检查环境。");
@@ -54,6 +55,42 @@ const files = {
 function sendJson(response, status, value) {
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     response.end(JSON.stringify(value));
+}
+
+function readRunningTargets() {
+    // 依赖安装前也可以打开编辑器；只在使用发现功能时加载 ws。
+    const WebSocket = require(path.join(projectPath, "node_modules", "ws"));
+    return targetTools.discoverTargets(WebSocket);
+}
+
+async function listTargets(response) {
+    try {
+        const targets = await readRunningTargets();
+        const route = JSON.parse(fs.readFileSync(routePath, "utf8"));
+        sendJson(response, 200, { targets: targets, appId: route.appId, running: simulator !== null });
+    } catch (error) {
+        sendJson(response, 503, { error: error.message });
+    }
+}
+
+function selectTarget(request, response) {
+    readBody(request, response, async function (input) {
+        if (simulator) {
+            sendJson(response, 409, { error: "请先停止模拟，再切换目标小程序" });
+            return;
+        }
+        try {
+            const targets = await readRunningTargets();
+            // 发现目标期间用户仍可能保存路线或启动模拟，因此写入前再次读取和检查。
+            const current = JSON.parse(fs.readFileSync(routePath, "utf8"));
+            const updated = targetTools.updateTarget(current, input && input.appId, targets, simulator !== null);
+            fs.writeFileSync(routePath + ".tmp", JSON.stringify(updated, null, 2) + "\n", "utf8");
+            fs.renameSync(routePath + ".tmp", routePath);
+            sendJson(response, 200, { ok: true, appId: updated.appId });
+        } catch (error) {
+            sendJson(response, 409, { error: error.message });
+        }
+    });
 }
 
 function validatePoints(points) {
@@ -642,6 +679,14 @@ const server = http.createServer(function (request, response) {
         return;
     }
     const url = new URL(request.url, "http://" + host + ":" + port);
+    if (request.method === "GET" && url.pathname === "/api/targets") {
+        listTargets(response);
+        return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/target") {
+        selectTarget(request, response);
+        return;
+    }
     if (request.method === "GET" && url.pathname === "/api/route") {
         try {
             const route = fs.readFileSync(routePath, "utf8");

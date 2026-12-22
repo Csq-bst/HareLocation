@@ -16,6 +16,19 @@
                 <p>在地图上依次点击添加路线点。拖动编号点可调整位置。</p>
             </div>
 
+            <section class="target-section" aria-label="定位模拟目标小程序">
+                <h2>目标小程序</h2>
+                <p class="hint">当前目标：<code id="current-target">正在读取…</code></p>
+                <label for="target-app">运行中的小程序</label>
+                <select id="target-app"><option value="">等待调试器连接…</option></select>
+                <div class="actions">
+                    <button id="refresh-targets" type="button">刷新列表</button>
+                    <button id="apply-target" type="button" disabled>应用目标</button>
+                </div>
+                <label class="check-field target-auto"><input id="auto-target" type="checkbox" checked><span>自动匹配唯一运行的小程序</span></label>
+                <div id="target-status" class="status" role="status">列表仅包含已连接调试器的小程序。多个目标时请选择后应用；模拟运行中需先停止再切换。</div>
+            </section>
+
             <section class="hare-gallery" aria-label="才羽桃井和才羽绿插画轮播">
                 <div class="gallery-frame">
                     <img class="gallery-image active" src="/picture/hare-1.jpg" alt="才羽桃井和才羽绿的插画一">
@@ -131,7 +144,7 @@
 
             <section class="debugger-section" aria-label="移动设备模拟">
                 <h2>移动设备模拟</h2>
-                <p class="hint">将小程序可见的设备特征模拟为移动端设备。启用后请保持本控制台打开；刷新网页、断开调试或重新打开小程序后，需要再次启用。</p>
+                <p class="hint">检测当前选定目标的设备信息接口，调用时返回移动端资料。启用后显示接口调用次数，请保持本控制台打开；刷新网页、断开调试或重开小程序后需重新启用。</p>
                 <div class="actions">
                     <button id="enable-sportrun-compat" type="button" disabled>启用移动设备模拟</button>
                     <button id="restore-sportrun-compat" type="button" disabled>恢复原始环境</button>

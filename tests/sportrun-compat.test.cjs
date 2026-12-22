@@ -88,21 +88,22 @@ test("already initialized app does not run onLaunch or onShow again", function (
     assert.equal(env.calls.show, 0);
 });
 
-test("foreign app is left unchanged", function () {
+test("other apps with device APIs can enable without altering unrelated lifecycle flags", function () {
     const env = fixture();
     env.data.wxappname = "OtherApp";
-    assert.equal(env.context.installSportRunCompatibility(true).ok, false);
-    assert.equal(env.wx.getSystemInfoSync, env.originalFunction);
+    assert.equal(env.context.installSportRunCompatibility(true).ok, true);
+    assert.equal(env.wx.getSystemInfoSync().brand, "Xiaomi");
     assert.equal(env.data.platformStatus, 1);
     assert.equal(env.calls.launch, 0);
 });
 
-test("non-configurable flag prevents partial installation", function () {
+test("non-configurable legacy flag does not block generic API interception", function () {
     const env = fixture();
     Object.defineProperty(env.data, "platformStatus", { configurable: false });
-    assert.equal(env.context.installSportRunCompatibility(true).ok, false);
-    assert.equal(env.wx.getSystemInfoSync, env.originalFunction);
-    assert.equal(env.data.platform, "windows");
+    assert.equal(env.context.installSportRunCompatibility(true).ok, true);
+    assert.equal(env.wx.getSystemInfoSync().platform, "android");
+    assert.equal(env.data.platformStatus, 1);
+    assert.equal(env.calls.launch, 0);
 });
 
 test("initialization exception rolls back platform changes", function () {
@@ -221,7 +222,7 @@ test("upgrading old patch does not initialize app twice", function () {
     env.context.__hareSportRunCompatibility = { restore: function () { restores++; } };
     assert.equal(env.context.installSportRunCompatibility(true).ok, true);
     assert.equal(restores, 1);
-    assert.equal(env.context.__hareSportRunCompatibility.version, 3);
+    assert.equal(env.context.__hareSportRunCompatibility.version, 4);
     assert.equal(env.calls.launch, 0);
     assert.equal(env.calls.show, 0);
 });
@@ -280,4 +281,51 @@ test("renderer failure rolls back earlier navigator changes", function () {
     assert.equal(result.ok, false);
     assert.equal(env.context.navigator.platform, "Win32");
     assert.equal(env.context.__hareSportRunRendererProfile, undefined);
+});
+
+test("device-info-only context works without getApp or getSystemInfoSync", function () {
+    const env = fixture();
+    env.context.getApp = undefined;
+    delete env.wx.getSystemInfoSync;
+    env.wx.getDeviceInfo = function () { return env.originalInfo; };
+    const result = env.context.installSportRunCompatibility(true);
+    assert.equal(result.ok, true);
+    assert.equal(result.apis.length, 1);
+    assert.equal(result.apis[0], "getDeviceInfo");
+    assert.equal(env.wx.getDeviceInfo().brand, "Xiaomi");
+    env.context.installSportRunCompatibility(false);
+    assert.equal(env.wx.getDeviceInfo(), env.originalInfo);
+});
+
+test("read-only APIs are reported while writable APIs remain usable", function () {
+    const env = fixture(0);
+    Object.defineProperty(env.wx, "getDeviceInfo", { configurable: false, value: function () { return env.originalInfo; } });
+    const result = env.context.installSportRunCompatibility(true);
+    assert.equal(result.ok, true);
+    assert.equal(env.wx.getSystemInfoSync().brand, "Xiaomi");
+    assert.equal(result.stats.skipped[0], "getDeviceInfo");
+});
+
+test("no matching API leaves application and flags untouched", function () {
+    const env = fixture();
+    delete env.wx.getSystemInfoSync;
+    const result = env.context.installSportRunCompatibility(true);
+    assert.equal(result.ok, false);
+    assert.equal(env.context.__hareSportRunCompatibility, undefined);
+    assert.equal(env.data.platformStatus, 1);
+    assert.equal(env.calls.launch, 0);
+});
+
+test("counters measure invocations, not discovery or stats reads", function () {
+    const env = fixture(0);
+    env.context.installSportRunCompatibility(true);
+    const installed = env.context.__hareSportRunCompatibility;
+    assert.equal(installed.stats().totalCalls, 0);
+    env.wx.getSystemInfoSync();
+    env.wx.getSystemInfoSync();
+    assert.equal(installed.stats().totalCalls, 2);
+    const snapshot = installed.stats();
+    snapshot.calls.getSystemInfoSync = 999;
+    assert.equal(installed.stats().totalCalls, 2);
+    assert.equal(installed.stats().calls.getSystemInfoSync, 2);
 });

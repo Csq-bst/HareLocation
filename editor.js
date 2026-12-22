@@ -11,6 +11,10 @@ var tileErrorShown = false;
 var routeConfig = null;
 var loadedRoute = null;
 var routeDirty = false;
+var targetBusy = false;
+var targetList = [];
+var targetListSignature = "";
+var targetSimulatorRunning = false;
 var simulatorRunning = false;
 var debuggerRunning = false;
 var debuggerReady = false;
@@ -901,17 +905,132 @@ async function loadRoute() {
         var route = await response.json();
         routeConfig = route;
         displayRoute(route);
+        document.getElementById("current-target").textContent = route.appId;
         showStatus(points.length ? "已载入上次保存的路线。" : "点击地图添加第一个路线点。", "");
     } catch (error) {
         showStatus(error.message, "error");
     }
 }
 
+function updateTargetButtons() {
+    var running = simulatorRunning || targetSimulatorRunning;
+    document.getElementById("target-app").disabled = targetBusy || running;
+    document.getElementById("refresh-targets").disabled = targetBusy;
+    document.getElementById("apply-target").disabled = targetBusy || running ||
+        !routeConfig || !document.getElementById("target-app").value;
+}
+
+function syncTargetAppId(appId) {
+    if (routeConfig) routeConfig.appId = appId;
+    if (loadedRoute) loadedRoute.appId = appId;
+    document.getElementById("current-target").textContent = appId;
+}
+
+async function applyTargetAppId(appId, automatic) {
+    if (targetBusy || !routeConfig) return;
+    targetBusy = true;
+    updateTargetButtons();
+    var status = document.getElementById("target-status");
+    try {
+        if (sportRunCompatibilityConnection && sportRunCompatibilityConnection.appId !== appId) {
+            await sportRunCompatibilityConnection.stop();
+            document.getElementById("sportrun-compat-status").textContent = "目标切换后，请重新启用移动设备模拟。";
+        }
+        var response = await fetch("/api/target", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ appId: appId })
+        });
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || "切换目标失败");
+        // 只同步 ID，保留编辑器里尚未保存的路线点与速度设置。
+        syncTargetAppId(result.appId);
+        document.getElementById("target-app").value = result.appId;
+        status.className = "status success";
+        status.textContent = (automatic ? "已自动匹配：" : "已切换目标：") + result.appId + "。下次启动模拟时生效。";
+    } catch (error) {
+        status.className = "status error";
+        status.textContent = error.message;
+    } finally {
+        targetBusy = false;
+        updateTargetButtons();
+    }
+}
+
+async function refreshTargets() {
+    if (targetBusy) return;
+    var status = document.getElementById("target-status");
+    if (!debuggerReady) {
+        status.className = "status";
+        status.textContent = "请先启动调试器，再打开目标小程序。";
+        return;
+    }
+    targetBusy = true;
+    updateTargetButtons();
+    var autoAppId = null;
+    try {
+        var response = await fetch("/api/targets");
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || "读取目标列表失败");
+        targetList = result.targets;
+        targetSimulatorRunning = result.running;
+        syncTargetAppId(result.appId);
+        var select = document.getElementById("target-app");
+        var signature = JSON.stringify(targetList);
+        if (signature !== targetListSignature) {
+            var selected = select.value;
+            select.replaceChildren();
+            var placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = targetList.length ? "请选择目标小程序" : "未发现运行中的小程序";
+            select.appendChild(placeholder);
+            targetList.forEach(function (target) {
+                var option = document.createElement("option");
+                option.value = target.appId;
+                option.textContent = target.name ? target.name + " · " + target.appId : target.appId;
+                select.appendChild(option);
+            });
+            var selectedExists = targetList.some(function (target) { return target.appId === selected; });
+            select.value = selectedExists ? selected : result.appId;
+            targetListSignature = signature;
+        }
+        status.className = "status";
+        if (result.running || simulatorRunning) {
+            status.textContent = "模拟正在运行，目标保持为 " + result.appId + "；切换前请先停止模拟。";
+        } else if (targetList.length === 0) {
+            status.textContent = "未发现已连接的小程序；请在调试器启动后重新打开小程序。";
+        } else if (targetList.length > 1) {
+            status.textContent = "检测到 " + targetList.length + " 个小程序，请选择目标并点击应用。";
+        } else if (document.getElementById("auto-target").checked && routeConfig && targetList[0].appId !== result.appId) {
+            autoAppId = targetList[0].appId;
+        } else {
+            status.textContent = "检测到 1 个小程序；当前保存目标为 " + result.appId + "。";
+        }
+    } catch (error) {
+        status.className = "status error";
+        status.textContent = error.message;
+    } finally {
+        targetBusy = false;
+        updateTargetButtons();
+    }
+    if (autoAppId) await applyTargetAppId(autoAppId, true);
+}
+
+document.getElementById("auto-target").checked = window.localStorage.getItem("hare-auto-target") !== "0";
+document.getElementById("auto-target").addEventListener("change", function () {
+    window.localStorage.setItem("hare-auto-target", this.checked ? "1" : "0");
+    refreshTargets();
+});
+document.getElementById("target-app").addEventListener("change", updateTargetButtons);
+document.getElementById("refresh-targets").addEventListener("click", refreshTargets);
+document.getElementById("apply-target").addEventListener("click", function () {
+    applyTargetAppId(document.getElementById("target-app").value, false);
+});
+
 function getSportRunDeviceProfile() {
     // 这是一套一致的测试资料，不是从真实手机读取的硬件信息。
     // wx 返回值、渲染页面和原生请求头都使用它，避免多个接口互相矛盾。
     return {
-        version: 3,
+        version: 4,
         fields: {
             platform: "android", brand: "Xiaomi", model: "Xiaomi",
             system: "Android 15", deviceType: "phone", version: "8.0.65",
@@ -947,16 +1066,19 @@ function installSportRunCompatibility(enable) {
     }
     var settings = getSportRunDeviceProfile();
     if (installed && installed.version === settings.version) {
-        return { ok: true, message: "移动设备模拟已启用。" };
+        return { ok: true, apis: installed.apis, stats: installed.stats(), message: "移动设备模拟已启用。" };
     }
-    if (typeof wx === "undefined" || typeof getApp !== "function") {
+    if (typeof wx === "undefined") {
         return { ok: false, error: "未找到小程序的运行环境。" };
     }
-    var app = getApp();
+    var app = null;
+    try {
+        if (typeof getApp === "function") app = getApp();
+    } catch (error) {}
     var data = app && app.globalData;
-    if (!data || data.wxappname !== "SportRun") {
-        return { ok: false, error: "当前小程序尚未适配移动设备模拟。" };
-    }
+    // 通用接管只依赖 wx 信息接口。旧的启动恢复逻辑单独保留在已知适配器中，
+    // 不对其他小程序猜测 platformStatus 的含义或重放其生命周期。
+    var legacyAdapter = !!(data && data.wxappname === "SportRun");
     // 旧版只接管 platform。升级时先恢复旧描述符，再安装统一资料，
     // 避免新旧包装层叠加；升级不会重放已执行过的 onLaunch。
     var upgrading = !!installed;
@@ -971,10 +1093,10 @@ function installSportRunCompatibility(enable) {
     var originals = {};
     var originalFunctions = {};
     var cachedDescriptors = {};
-    var statusDescriptor = Object.getOwnPropertyDescriptor(data, "platformStatus");
-    if (!statusDescriptor || !statusDescriptor.configurable || typeof wx.getSystemInfoSync !== "function") {
-        return { ok: false, error: "平台属性无法安全替换，请关闭并重新打开小程序后重试。" };
-    }
+    var calls = {};
+    var skipped = [];
+    var statusDescriptor = legacyAdapter ? Object.getOwnPropertyDescriptor(data, "platformStatus") : null;
+    var replaceStatus = !!(statusDescriptor && statusDescriptor.configurable);
     for (var index = 0; index < names.length; index++) {
         var name = names[index];
         if (typeof wx[name] !== "function") {
@@ -982,24 +1104,29 @@ function installSportRunCompatibility(enable) {
         }
         var descriptor = Object.getOwnPropertyDescriptor(wx, name);
         if (!descriptor || !descriptor.configurable) {
-            return { ok: false, error: name + " 无法替换，未安装设备资料。" };
+            skipped.push(name);
+            continue;
         }
         originals[name] = descriptor;
         originalFunctions[name] = wx[name];
+        calls[name] = 0;
+    }
+    if (Object.keys(originals).length === 0) {
+        return { ok: false, error: "未发现可接管的设备信息接口，请进入小程序业务页面后重试。", skipped: skipped };
     }
     var profileKeys = Object.keys(profile);
     for (var fieldIndex = 0; fieldIndex < profileKeys.length; fieldIndex++) {
         var field = profileKeys[fieldIndex];
-        var cached = Object.getOwnPropertyDescriptor(data, field);
+        var cached = data ? Object.getOwnPropertyDescriptor(data, field) : null;
         if (cached && !cached.configurable) {
-            return { ok: false, error: "缓存字段 " + field + " 无法替换。" };
+            continue;
         }
         // 只接管业务已经缓存的设备字段，不向业务状态中添加无关属性。
         if (cached) {
             cachedDescriptors[field] = cached;
         }
     }
-    var blocked = data.platformStatus === 1 && !upgrading;
+    var blocked = legacyAdapter && replaceStatus && data.platformStatus === 1 && !upgrading;
     if (blocked && typeof app.onLaunch !== "function") {
         return { ok: false, error: "启动流程已中断，且未找到可恢复的初始化入口。" };
     }
@@ -1036,6 +1163,7 @@ function installSportRunCompatibility(enable) {
     function makeReplacement(name) {
         var original = originalFunctions[name];
         return function () {
+            calls[name]++;
             var args = Array.prototype.slice.call(arguments);
             if (asyncNames.indexOf(name) !== -1 && args[0] && typeof args[0] === "object") {
                 var options = Object.assign({}, args[0]);
@@ -1063,7 +1191,7 @@ function installSportRunCompatibility(enable) {
         Object.keys(originals).forEach(function (name) {
             Object.defineProperty(wx, name, originals[name]);
         });
-        Object.defineProperty(data, "platformStatus", statusDescriptor);
+        if (replaceStatus) Object.defineProperty(data, "platformStatus", statusDescriptor);
         Object.keys(cachedDescriptors).forEach(function (key) {
             Object.defineProperty(data, key, cachedDescriptors[key]);
         });
@@ -1077,13 +1205,14 @@ function installSportRunCompatibility(enable) {
                 writable: true, value: makeReplacement(name)
             });
         });
-        Object.defineProperty(data, "platformStatus", {
-            configurable: true,
-            enumerable: statusDescriptor.enumerable,
-            get: function () { return 0; },
-            // 保留 setter，避免业务代码在严格模式赋值时抛错。
-            set: function () {}
-        });
+        if (replaceStatus) {
+            Object.defineProperty(data, "platformStatus", {
+                configurable: true,
+                enumerable: statusDescriptor.enumerable,
+                get: function () { return 0; },
+                set: function () {}
+            });
+        }
         Object.keys(cachedDescriptors).forEach(function (key) {
             Object.defineProperty(data, key, {
                 configurable: true, enumerable: cachedDescriptors[key].enumerable,
@@ -1092,7 +1221,12 @@ function installSportRunCompatibility(enable) {
             });
         });
         globalThis.__hareSportRunCompatibility = {
-            version: settings.version, restore: restore, apis: Object.keys(originals)
+            version: settings.version, restore: restore, apis: Object.keys(originals),
+            stats: function () {
+                var total = 0;
+                Object.keys(calls).forEach(function (key) { total += calls[key]; });
+                return { calls: Object.assign({}, calls), totalCalls: total, skipped: skipped.slice() };
+            }
         };
         if (blocked) {
             // 原 onLaunch 在平台检查处提前 return，不能只把标记改成 0。
@@ -1103,7 +1237,7 @@ function installSportRunCompatibility(enable) {
         var pages = typeof getCurrentPages === "function" ? getCurrentPages() : [];
         var page = pages.length ? pages[pages.length - 1] : null;
         // 仅关闭旧的前端平台弹窗，保留服务端返回的真实错误提示。
-        if (page && page.data && page.data.errormodelmsg === "小程序环境异常" &&
+        if (legacyAdapter && page && page.data && page.data.errormodelmsg === "小程序环境异常" &&
             typeof page.selectComponent === "function") {
             var dialog = page.selectComponent("#errormodel");
             if (dialog && typeof dialog.hideAlertView === "function") {
@@ -1113,7 +1247,7 @@ function installSportRunCompatibility(enable) {
         if (blocked && page && typeof page.onShow === "function") {
             page.onShow();
         }
-        return { ok: true, apis: Object.keys(originals), message:
+        return { ok: true, apis: Object.keys(originals), stats: globalThis.__hareSportRunCompatibility.stats(), message:
             "移动设备模拟已启用。" + (blocked ? "请等待小程序初始化。" :
             "请刷新小程序首页检查服务端结果。") };
     } catch (error) {
@@ -1195,15 +1329,18 @@ async function applySportRunCompatibility(enable) {
     var status = document.getElementById("sportrun-compat-status");
     status.className = "status";
     status.textContent = "正在连接小程序…";
+    var selectedAppId = routeConfig && routeConfig.appId;
     if (sportRunCompatibilityConnection) {
+        var switchDeviceTarget = false;
         try {
-            if (enable) {
+            if (enable && sportRunCompatibilityConnection.appId === selectedAppId) {
                 status.className = "status success";
                 status.textContent = "移动设备模拟已启用，请保持本控制台打开。";
             } else {
                 await sportRunCompatibilityConnection.stop();
                 status.className = "status success";
                 status.textContent = "已恢复原始设备环境。";
+                switchDeviceTarget = enable;
             }
         } catch (error) {
             status.className = "status error";
@@ -1212,6 +1349,15 @@ async function applySportRunCompatibility(enable) {
             sportRunCompatibilityBusy = false;
             updateSportRunCompatibilityButtons();
         }
+        if (!switchDeviceTarget) return;
+        sportRunCompatibilityBusy = true;
+        updateSportRunCompatibilityButtons();
+    }
+    if (!/^wx[a-f0-9]{16}$/.test(selectedAppId || "")) {
+        sportRunCompatibilityBusy = false;
+        updateSportRunCompatibilityButtons();
+        status.className = "status error";
+        status.textContent = "请先在目标小程序区域选择目标。";
         return;
     }
     // 复用本地调试器的 CDP 端口，独立于路线模拟，不会改动 appId 或路线。
@@ -1224,7 +1370,9 @@ async function applySportRunCompatibility(enable) {
     var nativeApplied = false;
     var businessApplied = false;
     var scriptIdentifier = null;
-    var connection = { stop: null, closing: false };
+    var monitorTimer = null;
+    var monitorBusy = false;
+    var connection = { stop: null, closing: false, appId: selectedAppId };
     var nextId = 100000000 + Math.floor(Math.random() * 500000000);
     function send(method, params, session) {
         return new Promise(function (resolve, reject) {
@@ -1263,11 +1411,77 @@ async function applySportRunCompatibility(enable) {
             throw new Error(value && value.error || "渲染页面资料接管失败");
         }
     }
+    var deviceProbeExpression = "typeof wx !== 'undefined' && " +
+        "['getSystemInfoSync','getSystemInfo','getSystemInfoAsync','getDeviceInfo','getAppBaseInfo','getRendererUserAgent']" +
+        ".some(function(name){return typeof wx[name] === 'function';})";
+    async function findDeviceContexts() {
+        var result = [];
+        for (var contextId of contexts) {
+            if (connection.closing) break;
+            var probe = await send("Runtime.evaluate", {
+                contextId: contextId, expression: deviceProbeExpression, returnByValue: true
+            }, sessionId);
+            if (probe.result && probe.result.value === true) result.push(contextId);
+        }
+        return result;
+    }
+    async function installDeviceContexts(candidates) {
+        var apis = new Set();
+        var skipped = new Set();
+        var total = 0;
+        var failure = "未发现可接管的设备信息接口，请进入业务页面后重试。";
+        for (var contextId of candidates) {
+            if (connection.closing) break;
+            var result = await send("Runtime.evaluate", {
+                contextId: contextId, expression: businessExpression(true), returnByValue: true
+            }, sessionId);
+            var value = result.result && result.result.value;
+            if (result.exceptionDetails || !value || !value.ok) {
+                failure = value && value.error || "设备信息接口接管失败";
+                continue;
+            }
+            businessApplied = true;
+            (value.apis || []).forEach(function (name) { apis.add(name); });
+            if (value.stats) {
+                total += value.stats.totalCalls || 0;
+                (value.stats.skipped || []).forEach(function (name) { skipped.add(name); });
+            }
+        }
+        return { count: apis.size, calls: total, skipped: Array.from(skipped), error: failure };
+    }
+    function showDeviceStatus(summary) {
+        status.className = "status success";
+        status.textContent = "已接管 " + summary.count + " 类设备信息接口，" +
+            (summary.calls ? "已响应 " + summary.calls + " 次调用。" : "等待小程序调用。") +
+            "请保持本控制台打开。" + (summary.skipped.length ? "只读接口未接管：" + summary.skipped.join("、") : "");
+    }
+    async function monitorDeviceCalls() {
+        if (monitorBusy || connection.closing) return;
+        monitorBusy = true;
+        try {
+            // 业务上下文可能晚于渲染页面创建，周期检测也会接管随后出现的接口。
+            var summary = await installDeviceContexts(await findDeviceContexts());
+            if (connection.closing) return;
+            if (summary.count) showDeviceStatus(summary);
+            else {
+                status.className = "status";
+                status.textContent = "移动设备模拟已连接，正在等待业务页面的设备信息接口。";
+            }
+        } catch (error) {
+            if (!connection.closing) {
+                status.className = "status error";
+                status.textContent = "设备接口检测失败：" + error.message;
+            }
+        } finally {
+            monitorBusy = false;
+        }
+    }
     async function closeConnection(restore) {
         if (connection.closing) {
             return;
         }
         connection.closing = true;
+        if (monitorTimer) clearInterval(monitorTimer);
         var errors = [];
         if (socket.readyState === WebSocket.OPEN && sessionId) {
             if (restore) {
@@ -1346,6 +1560,7 @@ async function applySportRunCompatibility(enable) {
         }
     });
     socket.addEventListener("close", function () {
+        if (monitorTimer) clearInterval(monitorTimer);
         pending.forEach(function (callback) {
             clearTimeout(callback.timer);
             callback.reject(new Error("调试连接已断开"));
@@ -1368,14 +1583,23 @@ async function applySportRunCompatibility(enable) {
         });
         var targets = await send("Target.getTargets");
         var target = targets.targetInfos.find(function (item) {
-            return item.type === "page" && item.url.indexOf("/wx38e861eeabefe867/") !== -1;
+            return item.type === "page" && item.url.indexOf("/" + selectedAppId + "/") !== -1;
         });
         if (!target) {
-            throw new Error("未找到已适配的小程序，请先在 PC 微信打开目标小程序。");
+            throw new Error("选定的小程序尚未连接调试器，请重新打开目标小程序或更新目标选择。");
         }
         var attached = await send("Target.attachToTarget", { targetId: target.targetId, flatten: true });
         sessionId = attached.sessionId;
         await send("Runtime.enable", {}, sessionId);
+        if (!enable) {
+            nativeApplied = true;
+            await closeConnection(true);
+            status.className = "status success";
+            status.textContent = "已恢复原始设备环境。";
+            return;
+        }
+        var candidates = await findDeviceContexts();
+        if (!candidates.length) throw new Error("尚未检测到设备信息接口，请进入目标小程序业务页面后重试。");
         if (enable) {
             // wx.request 的 UA 由 Chromium 网络层产生，改 JS 返回值并不能替换它。
             // 必须在可能恢复 onLaunch、触发请求之前设置原生 UA 和 Client Hints。
@@ -1395,37 +1619,15 @@ async function applySportRunCompatibility(enable) {
         for (var rendererContextId of contexts) {
             await applyRenderer(rendererContextId, enable);
         }
-        var applied = null;
-        for (var contextId of contexts) {
-            var probe = await send("Runtime.evaluate", {
-                contextId: contextId,
-                expression: "typeof wx !== 'undefined' && typeof wx.getSystemInfoSync === 'function' && typeof getApp === 'function'",
-                returnByValue: true
-            }, sessionId);
-            if (!probe.result || probe.result.value !== true) {
-                continue;
-            }
-            var result = await send("Runtime.evaluate", {
-                contextId: contextId,
-                expression: businessExpression(enable),
-                returnByValue: true
-            }, sessionId);
-            if (result.exceptionDetails) {
-                throw new Error("兼容脚本执行失败：" + result.exceptionDetails.text);
-            }
-            applied = result.result && result.result.value;
-            businessApplied = !!(applied && applied.ok && enable);
-            break;
-        }
-        if (!applied || !applied.ok) {
-            throw new Error(applied && applied.error || "未找到可操作的小程序运行环境。");
-        }
+        var summary = await installDeviceContexts(candidates);
+        if (!summary.count) throw new Error(summary.error);
         status.className = "status success";
         if (enable) {
             // 原生覆盖随调试会话存在，不能在函数结束时立即 detach。
             retained = true;
             sportRunCompatibilityConnection = connection;
-            status.textContent = "移动设备模拟已启用，请保持本控制台打开。";
+            showDeviceStatus(summary);
+            monitorTimer = setInterval(monitorDeviceCalls, 1500);
         } else {
             status.textContent = "已恢复原始设备环境。";
         }
@@ -1458,3 +1660,4 @@ refreshDebuggerStatus();
 refreshSimulatorStatus();
 setInterval(refreshDebuggerStatus, 2000);
 setInterval(refreshSimulatorStatus, 1000);
+setInterval(refreshTargets, 3000);
